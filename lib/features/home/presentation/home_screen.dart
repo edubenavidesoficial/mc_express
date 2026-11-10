@@ -20,6 +20,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final _professionalsApi = ProfessionalsApi();
   gmaps.GoogleMapController? _mapController;
   late Future<List<CategoryDto>> _categories;
+  late Future<List<ProfessionalDto>> _professionals;
   gmaps.LatLng _clientLocation = _ambato;
   String _serviceLocation = 'Detectando ubicación…';
   bool _isLocating = true;
@@ -28,6 +29,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _categories = _professionalsApi.categories();
+    _professionals = _professionalsApi.list();
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadCurrentLocation());
   }
 
@@ -50,11 +52,90 @@ class _HomeScreenState extends State<HomeScreen> {
       _search(category.name);
       return;
     }
-    Navigator.of(context).pushNamed(
-      AppRoutes.professionals,
-      arguments: ServiceRequestDraft(
-        categoryId: category.id,
-        categoryName: category.name,
+    final draft = ServiceRequestDraft(
+      categoryId: category.id,
+      categoryName: category.name,
+    );
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF181816),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white38,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              category.name,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 24,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Elige cómo quieres solicitar este servicio.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppTheme.mutedText, fontSize: 14),
+            ),
+            const SizedBox(height: 22),
+            FilledButton.icon(
+              onPressed: () {
+                Navigator.of(sheetContext).pop();
+                Navigator.of(
+                  context,
+                ).pushNamed(AppRoutes.bookingSummary, arguments: draft);
+              },
+              icon: const Icon(Icons.campaign_rounded),
+              label: const Text('CREAR SOLICITUD'),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.yellow,
+                foregroundColor: Colors.black,
+                minimumSize: const Size.fromHeight(50),
+                textStyle: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () {
+                Navigator.of(sheetContext).pop();
+                Navigator.of(
+                  context,
+                ).pushNamed(AppRoutes.professionals, arguments: draft);
+              },
+              icon: const Icon(Icons.people_alt_rounded),
+              label: const Text('VER PROFESIONALES CERCA DE MÍ'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.yellow,
+                side: const BorderSide(color: AppTheme.yellow),
+                minimumSize: const Size.fromHeight(50),
+                textStyle: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -135,6 +216,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: _DarkCityMap(
               center: _ambato,
               clientLocation: _clientLocation,
+              professionals: _professionals,
               onMapCreated: (controller) {
                 _mapController = controller;
                 if (!_isLocating) {
@@ -197,36 +279,54 @@ class _DarkCityMap extends StatelessWidget {
   const _DarkCityMap({
     required this.center,
     required this.clientLocation,
+    required this.professionals,
     required this.onMapCreated,
   });
   final gmaps.LatLng center;
   final gmaps.LatLng clientLocation;
+  final Future<List<ProfessionalDto>> professionals;
   final ValueChanged<gmaps.GoogleMapController> onMapCreated;
 
   @override
   Widget build(BuildContext context) {
-    return gmaps.GoogleMap(
-      initialCameraPosition: gmaps.CameraPosition(target: center, zoom: 14.3),
-      onMapCreated: onMapCreated,
-      myLocationButtonEnabled: false,
-      compassEnabled: false,
-      zoomControlsEnabled: false,
-      style: _darkMapStyle,
-      markers: {
-        gmaps.Marker(
-          markerId: const gmaps.MarkerId('client'),
-          position: clientLocation,
-          icon: gmaps.BitmapDescriptor.defaultMarkerWithHue(
-            gmaps.BitmapDescriptor.hueAzure,
+    return FutureBuilder<List<ProfessionalDto>>(
+      future: professionals,
+      builder: (context, snapshot) {
+        final available = snapshot.data ?? const <ProfessionalDto>[];
+        return gmaps.GoogleMap(
+          initialCameraPosition: gmaps.CameraPosition(
+            target: center,
+            zoom: 14.3,
           ),
-        ),
-        ..._MapPoints.trades.map(
-          (point) => gmaps.Marker(
-            markerId: gmaps.MarkerId(point.$1),
-            position: point.$2,
-            infoWindow: gmaps.InfoWindow(title: point.$1),
-          ),
-        ),
+          onMapCreated: onMapCreated,
+          myLocationButtonEnabled: false,
+          compassEnabled: false,
+          zoomControlsEnabled: false,
+          style: _darkMapStyle,
+          markers: {
+            gmaps.Marker(
+              markerId: const gmaps.MarkerId('client'),
+              position: clientLocation,
+              icon: gmaps.BitmapDescriptor.defaultMarkerWithHue(
+                gmaps.BitmapDescriptor.hueAzure,
+              ),
+            ),
+            ...available
+                .where(
+                  (item) => item.latitude != null && item.longitude != null,
+                )
+                .map(
+                  (item) => gmaps.Marker(
+                    markerId: gmaps.MarkerId('professional-${item.id}'),
+                    position: gmaps.LatLng(item.latitude!, item.longitude!),
+                    icon: gmaps.BitmapDescriptor.defaultMarkerWithHue(
+                      gmaps.BitmapDescriptor.hueYellow,
+                    ),
+                    infoWindow: gmaps.InfoWindow(title: item.category),
+                  ),
+                ),
+          },
+        );
       },
     );
   }
@@ -240,15 +340,6 @@ const _darkMapStyle = '''[
   {"featureType":"water","elementType":"geometry","stylers":[{"color":"#050505"}]},
   {"featureType":"poi","stylers":[{"visibility":"off"}]}
 ]''';
-
-class _MapPoints {
-  static const trades = [
-    ('Albañil', gmaps.LatLng(-1.2457, -78.6219)),
-    ('Electricista', gmaps.LatLng(-1.2437, -78.6117)),
-    ('Plomero', gmaps.LatLng(-1.2527, -78.6096)),
-    ('Pintor', gmaps.LatLng(-1.2541, -78.6223)),
-  ];
-}
 
 class _RoundMapButton extends StatelessWidget {
   const _RoundMapButton({required this.icon, required this.onTap});

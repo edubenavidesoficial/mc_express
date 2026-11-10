@@ -15,6 +15,16 @@ CREATE TABLE users (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
+CREATE TABLE auth_tokens (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  token_hash CHAR(64) NOT NULL UNIQUE,
+  expires_at DATETIME NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_auth_tokens_user_expiry (user_id, expires_at)
+) ENGINE=InnoDB;
+
 CREATE TABLE service_categories (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(80) NOT NULL UNIQUE,
@@ -31,6 +41,9 @@ CREATE TABLE professionals (
   total_jobs INT NOT NULL DEFAULT 0,
   base_price DECIMAL(10,2) NOT NULL DEFAULT 0,
   is_available TINYINT(1) NOT NULL DEFAULT 1,
+  latitude DECIMAL(10,7) NULL,
+  longitude DECIMAL(10,7) NULL,
+  location_updated_at DATETIME NULL,
   FOREIGN KEY (user_id) REFERENCES users(id),
   FOREIGN KEY (category_id) REFERENCES service_categories(id)
 ) ENGINE=InnoDB;
@@ -73,6 +86,20 @@ CREATE TABLE wallet_transactions (
   FOREIGN KEY (user_id) REFERENCES users(id)
 ) ENGINE=InnoDB;
 
+CREATE TABLE wallet_recharge_requests (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  wallet_transaction_id BIGINT UNSIGNED NOT NULL UNIQUE,
+  user_id BIGINT UNSIGNED NOT NULL,
+  payment_method ENUM('transfer','card') NOT NULL,
+  reference VARCHAR(120) NOT NULL,
+  proof_url VARCHAR(255) NULL,
+  status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+  admin_note VARCHAR(255) NULL,
+  reviewed_at DATETIME NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_wallet_recharges_status (status, created_at)
+) ENGINE=InnoDB;
+
 CREATE TABLE reviews (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   service_request_id BIGINT UNSIGNED NOT NULL,
@@ -107,7 +134,7 @@ INSERT INTO app_settings (setting_key, setting_value) VALUES
 ('phone_verification_enabled', '0'),
 ('professional_location_required', '1'),
 ('push_notifications_enabled', '0'),
-('card_payments_enabled', '1'),
+('card_payments_enabled', '0'),
 ('cash_payments_enabled', '1'),
 ('transfer_payments_enabled', '1'),
 ('wallet_payments_enabled', '1'),

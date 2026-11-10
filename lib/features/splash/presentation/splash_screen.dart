@@ -98,12 +98,16 @@ class _SplashScreenState extends State<SplashScreen> {
                     SizedBox(height: compact ? 26 : 38),
                     Text(
                       'Encuentra profesionales cerca de ti',
-                      style: Theme.of(context).textTheme.headlineLarge,
+                      style: Theme.of(context).textTheme.headlineLarge
+                          ?.copyWith(fontSize: compact ? 25 : 28, height: 1.1),
                     ),
                     const SizedBox(height: 14),
                     Text(
                       'Servicios rápidos para el hogar, emergencias y trabajos puntuales desde tu ubicación.',
-                      style: Theme.of(context).textTheme.bodyLarge,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        fontSize: compact ? 14 : 15,
+                        height: 1.3,
+                      ),
                     ),
                     const SizedBox(height: 24),
                     const _SearchPreview(),
@@ -260,11 +264,12 @@ class _CategoryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     const categories = ['Hogar', 'Emergencia', 'Mantenimiento'];
 
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
+    return Row(
       children: [
-        for (final category in categories) _CategoryChip(label: category),
+        for (var index = 0; index < categories.length; index++) ...[
+          Expanded(child: _CategoryChip(label: categories[index])),
+          if (index < categories.length - 1) const SizedBox(width: 7),
+        ],
       ],
     );
   }
@@ -285,7 +290,7 @@ class _CategoryChip extends StatelessWidget {
       },
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
         decoration: BoxDecoration(
           color: AppTheme.charcoal,
           borderRadius: BorderRadius.circular(8),
@@ -293,8 +298,12 @@ class _CategoryChip extends StatelessWidget {
         ),
         child: Text(
           label,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             color: AppTheme.softWhite,
+            fontSize: 12,
             fontWeight: FontWeight.w700,
           ),
         ),

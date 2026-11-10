@@ -31,10 +31,20 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
       }
       final requestId = await _serviceRequestsApi.createRequest(draft);
       if (!mounted) return;
-      Navigator.of(context).pushNamed(
-        AppRoutes.serviceOffers,
-        arguments: draft.copyWith(requestId: requestId),
-      );
+      final requestDraft = draft.copyWith(requestId: requestId);
+      if (draft.professionalId != null) {
+        // A request addressed to one professional is already assigned; it must
+        // not be presented as a broadcast waiting for multiple offers.
+        Navigator.of(context).pushReplacementNamed(
+          AppRoutes.bookingSuccess,
+          arguments: requestDraft,
+        );
+      } else {
+        Navigator.of(context).pushReplacementNamed(
+          AppRoutes.serviceOffers,
+          arguments: requestDraft,
+        );
+      }
     } catch (_) {
       setState(() => _error = 'No se pudo guardar la solicitud');
     } finally {
@@ -100,14 +110,20 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
             ],
             const SizedBox(height: 24),
             AppButton(
-              label: _isSaving ? 'GUARDANDO...' : 'ENVIAR SOLICITUD',
+              label: _isSaving
+                  ? 'GUARDANDO...'
+                  : draft?.professionalId == null
+                  ? 'ENVIAR A PROFESIONALES CERCANOS'
+                  : 'ENVIAR SOLICITUD',
               onPressed: _isSaving || draft == null
                   ? () {}
                   : () => _sendRequest(draft),
             ),
             const SizedBox(height: 14),
             AppButton(
-              label: 'CAMBIAR PROFESIONAL',
+              label: draft?.professionalId == null
+                  ? 'CANCELAR'
+                  : 'CAMBIAR PROFESIONAL',
               outlined: true,
               onPressed: () => Navigator.of(context).pop(),
             ),
@@ -149,7 +165,7 @@ class _SummaryCard extends StatelessWidget {
             icon: Icons.person_rounded,
             label: 'Profesional',
             value: draft.professionalName == null
-                ? 'Por asignar'
+                ? 'Profesionales cercanos'
                 : '${draft.professionalName} · ${draft.professionalRating ?? '0'}',
           ),
           const Divider(color: Color(0xFF383838), height: 28),

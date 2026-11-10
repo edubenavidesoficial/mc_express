@@ -5,6 +5,7 @@ import 'package:mc_express/core/widgets/branded_scaffold.dart';
 import 'package:mc_express/features/auth/data/app_settings_api.dart';
 import 'package:mc_express/features/booking/data/service_request_draft.dart';
 import 'package:mc_express/features/booking/data/service_requests_api.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ServicePaymentScreen extends StatefulWidget {
   const ServicePaymentScreen({super.key});
@@ -14,6 +15,9 @@ class ServicePaymentScreen extends StatefulWidget {
 }
 
 class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
+  static final _bankPaymentUri = Uri.parse(
+    'https://pagos.bancoguayaquil.com/payment/852793',
+  );
   final _api = ServiceRequestsApi();
   final _settingsApi = AppSettingsApi();
   final _notesController = TextEditingController();
@@ -136,19 +140,25 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
             const SizedBox(height: 18),
             AppButton(
               label: _saving ? 'GUARDANDO...' : _buttonLabel(_selectedMethod),
-              onPressed: () async {
-                final navigator = Navigator.of(context);
-                if (draft?.requestId != null) {
-                  setState(() => _saving = true);
-                  await _api.registerPayment(
-                    requestId: draft!.requestId!,
-                    amount: amount,
-                    method: _selectedMethod,
-                  );
-                }
-                if (!mounted) return;
-                navigator.pushNamed(AppRoutes.rating, arguments: draft);
-              },
+              onPressed: _saving
+                  ? null
+                  : () async {
+                      if (_selectedMethod.startsWith('card_')) {
+                        await _openBankPayment(draft, amount);
+                        return;
+                      }
+                      final navigator = Navigator.of(context);
+                      if (draft?.requestId != null) {
+                        setState(() => _saving = true);
+                        await _api.registerPayment(
+                          requestId: draft!.requestId!,
+                          amount: amount,
+                          method: _selectedMethod,
+                        );
+                      }
+                      if (!mounted) return;
+                      navigator.pushNamed(AppRoutes.rating, arguments: draft);
+                    },
             ),
             const SizedBox(height: 18),
             AppButton(
@@ -174,6 +184,61 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
       'digital_wallet' => 'REGISTRAR BILLETERA',
       _ => 'PAGO RECIBIDO',
     };
+  }
+
+  Future<void> _openBankPayment(
+    ServiceRequestDraft? draft,
+    double amount,
+  ) async {
+    if (draft?.requestId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Primero crea la solicitud de servicio.')),
+      );
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await _api.registerPayment(
+        requestId: draft!.requestId!,
+        amount: amount,
+        method: _selectedMethod,
+        status: 'pending',
+      );
+      final opened = await launchUrl(
+        _bankPaymentUri,
+        mode: LaunchMode.inAppBrowserView,
+      );
+      if (!mounted) return;
+      if (!opened) {
+        throw Exception('No se pudo abrir el pago seguro.');
+      }
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Pago pendiente de confirmación'),
+          content: const Text(
+            'Completa el pago en Banco Guayaquil. El servicio se actualizará cuando recibamos la confirmación segura del banco.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Entendido'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      Navigator.of(
+        context,
+      ).pushReplacementNamed(AppRoutes.tracking, arguments: draft);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 }
 

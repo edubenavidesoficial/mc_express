@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mc_express/core/routes/app_routes.dart';
 import 'package:mc_express/core/theme/app_theme.dart';
+import 'package:mc_express/features/booking/presentation/quote_request_screen.dart';
 import 'package:mc_express/features/home/presentation/home_screen.dart';
 import 'package:mc_express/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -30,7 +31,7 @@ void main() {
     expect(find.text('No se pudieron cargar profesionales.'), findsOneWidget);
   });
 
-  testWidgets('Shows the real home flow without bundled placeholder data', (
+  testWidgets('Shows the map-first home flow', (
     WidgetTester tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -43,18 +44,9 @@ void main() {
       ),
     );
 
-    expect(find.text('¿QUÉ SERVICIO'), findsOneWidget);
-    expect(find.text('NECESITAS?'), findsOneWidget);
-    expect(find.text('NECESITO OTRO SERVICIO'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.text('No se pudieron cargar las categorías.'), findsOneWidget);
-
-    await tester.ensureVisible(find.text('NECESITO OTRO SERVICIO'));
-    await tester.tap(find.text('NECESITO OTRO SERVICIO'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Solicitar cotización'), findsOneWidget);
-    expect(find.text('BUSCAR PROFESIONAL'), findsOneWidget);
+    expect(find.text('Punto de servicio'), findsOneWidget);
+    expect(find.text('¿Qué servicio necesitas?'), findsOneWidget);
+    expect(find.byIcon(Icons.navigation_rounded), findsOneWidget);
   });
 
   testWidgets('Opens the quote request screen', (WidgetTester tester) async {
@@ -63,13 +55,9 @@ void main() {
       MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
-        home: const HomeScreen(),
-        routes: _testRoutes,
+        home: const QuoteRequestScreen(),
       ),
     );
-
-    await tester.tap(find.text('COTIZACION'));
-    await tester.pumpAndSettle();
 
     expect(find.text('Solicitar cotización'), findsOneWidget);
     expect(find.text('BUSCAR PROFESIONAL'), findsOneWidget);

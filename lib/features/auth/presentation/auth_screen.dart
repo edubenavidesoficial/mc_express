@@ -20,6 +20,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _codeController = TextEditingController();
   final _authApi = AuthApi();
   final _accountApi = AccountApi();
   final _settingsApi = AppSettingsApi();
@@ -27,6 +28,8 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _isRegister = true;
   bool _isLoading = false;
   bool _readArgs = false;
+  bool _isRecovery = false;
+  bool _recoveryCodeSent = false;
   String? _error;
   String _targetRole = 'client';
   int? _categoryId;
@@ -59,6 +62,7 @@ class _AuthScreenState extends State<AuthScreen> {
     _phoneController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _codeController.dispose();
     super.dispose();
   }
 
@@ -68,6 +72,31 @@ class _AuthScreenState extends State<AuthScreen> {
       _error = null;
     });
     try {
+      if (_isRecovery) {
+        if (!_recoveryCodeSent) {
+          await _authApi.requestPasswordRecovery(
+            email: _emailController.text.trim(),
+          );
+          if (!mounted) return;
+          setState(() {
+            _recoveryCodeSent = true;
+            _error = 'Revisa tu correo e ingresa el código de seis dígitos.';
+          });
+          return;
+        }
+        await _authApi.resetPassword(
+          email: _emailController.text.trim(),
+          code: _codeController.text.trim(),
+          newPassword: _passwordController.text,
+        );
+        if (!mounted) return;
+        setState(() {
+          _isRecovery = false;
+          _recoveryCodeSent = false;
+          _error = 'Contraseña actualizada. Ahora puedes ingresar.';
+        });
+        return;
+      }
       if (_isRegister) {
         await _authApi.register(
           fullName: _nameController.text.trim(),
@@ -149,7 +178,6 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     return BrandedScaffold(
-      showBack: false,
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -158,7 +186,11 @@ class _AuthScreenState extends State<AuthScreen> {
             const Center(child: McWordmark()),
             const SizedBox(height: 42),
             Text(
-              _isRegister ? 'Crear cuenta' : 'Ingresar',
+              _isRecovery
+                  ? 'Recuperar contraseña'
+                  : _isRegister
+                  ? 'Crear cuenta'
+                  : 'Ingresar',
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 36,
@@ -167,8 +199,10 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Conecta con profesionales reales cerca de tu ubicación.',
+            Text(
+              _isRecovery
+                  ? 'Te enviaremos un código a tu correo registrado.'
+                  : 'Conecta con profesionales reales cerca de tu ubicación.',
               style: TextStyle(
                 color: AppTheme.mutedText,
                 fontSize: 16,
@@ -178,49 +212,68 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
             ),
             const SizedBox(height: 26),
-            FutureBuilder<AppSettings>(
-              future: _settingsFuture,
-              builder: (context, snapshot) {
-                final settings = snapshot.data;
-                return _AuthOptions(
-                  settings: settings,
-                  isRegister: _isRegister,
-                  targetRole: _targetRole,
-                  categoryName: _categoryName,
-                );
-              },
-            ),
+            if (!_isRecovery)
+              FutureBuilder<AppSettings>(
+                future: _settingsFuture,
+                builder: (context, snapshot) {
+                  final settings = snapshot.data;
+                  return _AuthOptions(
+                    settings: settings,
+                    isRegister: _isRegister,
+                    targetRole: _targetRole,
+                    categoryName: _categoryName,
+                  );
+                },
+              ),
             const SizedBox(height: 18),
-            if (_isRegister)
+            if (_isRegister && !_isRecovery)
               _AuthField(
                 controller: _nameController,
                 label: 'Nombre completo',
                 icon: Icons.person_rounded,
               ),
             if (_isRegister) const SizedBox(height: 14),
-            _AuthField(
-              controller: _phoneController,
-              label: _isRegister ? 'Teléfono' : 'Teléfono o correo',
-              icon: Icons.phone_rounded,
-              keyboardType: _isRegister
-                  ? TextInputType.phone
-                  : TextInputType.emailAddress,
-            ),
+            if (_isRecovery)
+              _AuthField(
+                controller: _emailController,
+                label: 'Correo registrado',
+                icon: Icons.mail_rounded,
+                keyboardType: TextInputType.emailAddress,
+              )
+            else
+              _AuthField(
+                controller: _phoneController,
+                label: _isRegister ? 'Teléfono' : 'Teléfono o correo',
+                icon: Icons.phone_rounded,
+                keyboardType: _isRegister
+                    ? TextInputType.phone
+                    : TextInputType.emailAddress,
+              ),
             const SizedBox(height: 14),
-            if (_isRegister)
+            if (_isRegister && !_isRecovery)
               _AuthField(
                 controller: _emailController,
                 label: 'Correo opcional',
                 icon: Icons.mail_rounded,
                 keyboardType: TextInputType.emailAddress,
               ),
-            if (_isRegister) const SizedBox(height: 14),
-            _AuthField(
-              controller: _passwordController,
-              label: 'Contraseña',
-              icon: Icons.lock_rounded,
-              obscureText: true,
-            ),
+            if (_isRegister && !_isRecovery) const SizedBox(height: 14),
+            if (_isRecovery && _recoveryCodeSent) ...[
+              _AuthField(
+                controller: _codeController,
+                label: 'Código de recuperación',
+                icon: Icons.pin_rounded,
+                keyboardType: TextInputType.number,
+              ),
+              const SizedBox(height: 14),
+            ],
+            if (!_isRecovery || _recoveryCodeSent)
+              _AuthField(
+                controller: _passwordController,
+                label: 'Contraseña',
+                icon: Icons.lock_rounded,
+                obscureText: true,
+              ),
             if (_error != null) ...[
               const SizedBox(height: 14),
               Text(
@@ -235,18 +288,37 @@ class _AuthScreenState extends State<AuthScreen> {
             AppButton(
               label: _isLoading
                   ? 'CONECTANDO...'
+                  : _isRecovery
+                  ? (_recoveryCodeSent ? 'CAMBIAR CONTRASEÑA' : 'ENVIAR CÓDIGO')
                   : _isRegister
                   ? 'REGISTRARME'
                   : 'INGRESAR',
               onPressed: _isLoading ? null : _submit,
             ),
             const SizedBox(height: 14),
+            if (!_isRecovery && !_isRegister)
+              TextButton(
+                onPressed: () => setState(() {
+                  _isRecovery = true;
+                  _error = null;
+                }),
+                child: const Text('¿OLVIDASTE TU CONTRASEÑA?'),
+              ),
             AppButton(
-              label: _isRegister ? 'YA TENGO CUENTA' : 'CREAR CUENTA',
+              label: _isRecovery
+                  ? 'VOLVER A INGRESAR'
+                  : _isRegister
+                  ? 'YA TENGO CUENTA'
+                  : 'CREAR CUENTA',
               outlined: true,
               onPressed: () {
                 setState(() {
-                  _isRegister = !_isRegister;
+                  if (_isRecovery) {
+                    _isRecovery = false;
+                    _recoveryCodeSent = false;
+                  } else {
+                    _isRegister = !_isRegister;
+                  }
                   if (_isRegister && _targetRole == 'client') {
                     _targetRole = 'client';
                   }

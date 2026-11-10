@@ -195,7 +195,7 @@ class AppButton extends StatelessWidget {
           textAlign: TextAlign.center,
           style: TextStyle(
             color: outlined ? AppTheme.yellow : fg,
-            fontSize: 19,
+            fontSize: 16,
             fontWeight: FontWeight.w900,
             letterSpacing: 0,
           ),

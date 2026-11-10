@@ -25,7 +25,7 @@ class PrimaryButton extends StatelessWidget {
           label,
           style: const TextStyle(
             color: AppTheme.black,
-            fontSize: 16,
+            fontSize: 15,
             fontWeight: FontWeight.w800,
           ),
         ),

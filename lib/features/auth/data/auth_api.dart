@@ -36,6 +36,22 @@ class AuthApi {
     await _save(data);
   }
 
+  Future<void> requestPasswordRecovery({required String email}) async {
+    await _client.post('/auth/password-recovery', {'email': email});
+  }
+
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    await _client.post('/auth/password-reset', {
+      'email': email,
+      'code': code,
+      'new_password': newPassword,
+    });
+  }
+
   Future<void> _save(Map<String, dynamic> data) async {
     final user = data['user'] as Map<String, dynamic>;
     await SessionStore.instance.saveSession(

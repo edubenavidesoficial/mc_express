@@ -67,12 +67,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         amount: '\$${item.amount.toStringAsFixed(2)}',
                         method: item.type == 'debit'
                             ? 'Pago de servicio'
+                            : item.paymentMethod == 'transfer'
+                            ? 'Recarga por transferencia'
+                            : item.paymentMethod == 'card'
+                            ? 'Recarga con tarjeta'
                             : 'Recarga de cuenta',
-                        status: item.status,
+                        status: _statusLabel(item.status),
                         date: item.createdAt,
-                        statusColor: item.type == 'debit'
-                            ? const Color(0xFFFF4545)
-                            : const Color(0xFF42D268),
+                        statusColor: _statusColor(item.status),
                       ),
                   ],
                 );
@@ -84,6 +86,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
       ),
     );
   }
+
+  String _statusLabel(String status) => switch (status) {
+    'pending' => 'EN PROCESO',
+    'completed' => 'PROCESADA',
+    'cancelled' => 'RECHAZADA',
+    _ => status.toUpperCase(),
+  };
+
+  Color _statusColor(String status) => switch (status) {
+    'pending' => const Color(0xFFFFA000),
+    'completed' => const Color(0xFF42D268),
+    'cancelled' => const Color(0xFFFF4545),
+    _ => Colors.grey,
+  };
 }
 
 class _HistoryCard extends StatelessWidget {

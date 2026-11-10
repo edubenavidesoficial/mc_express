@@ -1,6 +1,8 @@
 import 'package:mc_express/core/network/api_client.dart';
 import 'package:mc_express/core/storage/session_store.dart';
 import 'package:mc_express/features/booking/data/service_request_draft.dart';
+import 'package:geocoding/geocoding.dart' as geocoding;
+import 'package:geolocator/geolocator.dart';
 
 class ServiceRequestsApi {
   ServiceRequestsApi({ApiClient? client}) : _client = client ?? ApiClient();
@@ -12,6 +14,7 @@ class ServiceRequestsApi {
     if (userId == null) {
       throw Exception('Inicia sesion para solicitar un servicio');
     }
+    final location = await _resolveLocation(draft);
     final data =
         await _client.post('/services/requests', {
               'client_id': userId,
@@ -20,13 +23,59 @@ class ServiceRequestsApi {
               'description':
                   draft.description ??
                   'Solicitud de ${draft.categoryName} creada desde la app.',
-              'address': draft.address ?? 'Ubicacion actual del cliente',
-              'latitude': -2.170998,
-              'longitude': -79.922359,
+              'address': location.address,
+              'latitude': location.latitude,
+              'longitude': location.longitude,
               'estimated_price': draft.estimatedPrice,
             })
             as Map<String, dynamic>;
     return data['id'] as int;
+  }
+
+  Future<_RequestLocation> _resolveLocation(ServiceRequestDraft draft) async {
+    if (draft.latitude != null && draft.longitude != null) {
+      return _RequestLocation(
+        latitude: draft.latitude!,
+        longitude: draft.longitude!,
+        address: draft.address ?? 'Ubicación indicada por el cliente',
+      );
+    }
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      throw Exception('Activa la ubicación para enviar la solicitud.');
+    }
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+    if (permission == LocationPermission.denied ||
+        permission == LocationPermission.deniedForever) {
+      throw Exception('Autoriza la ubicación para enviar la solicitud.');
+    }
+    final position = await Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.high,
+        timeLimit: Duration(seconds: 15),
+      ),
+    );
+    var address = 'Ubicación actual del cliente';
+    try {
+      final places = await geocoding.Geocoding().placemarkFromCoordinates(
+        position.latitude,
+        position.longitude,
+      );
+      if (places.isNotEmpty) {
+        final place = places.first;
+        address = [place.street, place.locality, place.administrativeArea]
+            .whereType<String>()
+            .where((part) => part.trim().isNotEmpty)
+            .join(', ');
+      }
+    } catch (_) {}
+    return _RequestLocation(
+      latitude: position.latitude,
+      longitude: position.longitude,
+      address: address,
+    );
   }
 
   Future<List<ServiceRequestDto>> listMine() async {
@@ -132,14 +181,24 @@ class ServiceRequestsApi {
         .toList();
   }
 
-  Future<void> rechargeWallet(double amount) async {
+  Future<WalletTransactionDto> rechargeWallet({
+    required double amount,
+    required String paymentMethod,
+    required String reference,
+    String? proofData,
+  }) async {
     final userId = await SessionStore.instance.userId;
     if (userId == null) throw Exception('Inicia sesion para recargar');
-    await _client.post('/services/wallet/recharge', {
-      'user_id': userId,
-      'amount': amount,
-      'reference': 'app_mobile',
-    });
+    final data =
+        await _client.post('/services/wallet/recharge', {
+              'user_id': userId,
+              'amount': amount,
+              'payment_method': paymentMethod,
+              'reference': reference,
+              'proof_data': proofData,
+            })
+            as Map<String, dynamic>;
+    return WalletTransactionDto.fromJson(data);
   }
 
   Future<void> payWithWallet({
@@ -185,6 +244,18 @@ class ServiceRequestsApi {
   }
 }
 
+class _RequestLocation {
+  const _RequestLocation({
+    required this.latitude,
+    required this.longitude,
+    required this.address,
+  });
+
+  final double latitude;
+  final double longitude;
+  final String address;
+}
+
 class ServiceRequestDto {
   const ServiceRequestDto({
     required this.id,
@@ -197,6 +268,8 @@ class ServiceRequestDto {
     this.professionalName,
     this.professionalPhone,
     this.estimatedPrice,
+    this.latitude,
+    this.longitude,
   });
 
   final int id;
@@ -209,6 +282,8 @@ class ServiceRequestDto {
   final String? professionalName;
   final String? professionalPhone;
   final double? estimatedPrice;
+  final double? latitude;
+  final double? longitude;
 
   factory ServiceRequestDto.fromJson(Map<String, dynamic> json) {
     return ServiceRequestDto(
@@ -224,6 +299,12 @@ class ServiceRequestDto {
       estimatedPrice: json['estimated_price'] == null
           ? null
           : double.tryParse(json['estimated_price'].toString()),
+      latitude: json['latitude'] == null
+          ? null
+          : double.tryParse(json['latitude'].toString()),
+      longitude: json['longitude'] == null
+          ? null
+          : double.tryParse(json['longitude'].toString()),
     );
   }
 }
@@ -237,6 +318,9 @@ class ServiceOfferDto {
     required this.offeredPrice,
     required this.etaMinutes,
     this.professionalPhone,
+    this.latitude,
+    this.longitude,
+    this.distanceKm,
   });
 
   final int professionalId;
@@ -246,6 +330,9 @@ class ServiceOfferDto {
   final int totalJobs;
   final double offeredPrice;
   final int etaMinutes;
+  final double? latitude;
+  final double? longitude;
+  final double? distanceKm;
 
   factory ServiceOfferDto.fromJson(Map<String, dynamic> json) {
     return ServiceOfferDto(
@@ -256,6 +343,15 @@ class ServiceOfferDto {
       totalJobs: int.tryParse(json['total_jobs'].toString()) ?? 0,
       offeredPrice: double.tryParse(json['offered_price'].toString()) ?? 0,
       etaMinutes: int.tryParse(json['eta_minutes'].toString()) ?? 0,
+      latitude: json['latitude'] == null
+          ? null
+          : double.tryParse(json['latitude'].toString()),
+      longitude: json['longitude'] == null
+          ? null
+          : double.tryParse(json['longitude'].toString()),
+      distanceKm: json['distance_km'] == null
+          ? null
+          : double.tryParse(json['distance_km'].toString()),
     );
   }
 }
@@ -300,6 +396,9 @@ class WalletTransactionDto {
     required this.status,
     required this.createdAt,
     this.reference,
+    this.paymentMethod,
+    this.proofUrl,
+    this.adminNote,
   });
 
   final int id;
@@ -308,6 +407,9 @@ class WalletTransactionDto {
   final String status;
   final String createdAt;
   final String? reference;
+  final String? paymentMethod;
+  final String? proofUrl;
+  final String? adminNote;
 
   factory WalletTransactionDto.fromJson(Map<String, dynamic> json) {
     return WalletTransactionDto(
@@ -316,6 +418,9 @@ class WalletTransactionDto {
       type: json['type'].toString(),
       status: json['status'].toString(),
       reference: json['reference']?.toString(),
+      paymentMethod: json['payment_method']?.toString(),
+      proofUrl: json['proof_url']?.toString(),
+      adminNote: json['admin_note']?.toString(),
       createdAt: json['created_at'].toString(),
     );
   }

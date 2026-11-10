@@ -18,16 +18,31 @@ class _ProfessionalsScreenState extends State<ProfessionalsScreen> {
   ProfessionalDto? _selectedProfessional;
   ServiceRequestDraft? _draft;
   String _query = '';
+  _ProfessionalSort _sort = _ProfessionalSort.nearby;
   bool _isLoading = true;
   String? _error;
 
   List<ProfessionalDto> get _filteredProfessionals {
     final cleanQuery = _query.trim().toLowerCase();
-    if (cleanQuery.isEmpty) return _professionals;
-    return _professionals.where((professional) {
+    final results = _professionals.where((professional) {
+      if (cleanQuery.isEmpty) return true;
       return professional.fullName.toLowerCase().contains(cleanQuery) ||
           professional.category.toLowerCase().contains(cleanQuery);
     }).toList();
+    switch (_sort) {
+      case _ProfessionalSort.rating:
+        results.sort(
+          (a, b) => double.parse(b.rating).compareTo(double.parse(a.rating)),
+        );
+      case _ProfessionalSort.price:
+        results.sort(
+          (a, b) =>
+              double.parse(a.basePrice).compareTo(double.parse(b.basePrice)),
+        );
+      case _ProfessionalSort.nearby:
+        results.sort((a, b) => b.totalJobs.compareTo(a.totalJobs));
+    }
+    return results;
   }
 
   @override
@@ -95,28 +110,6 @@ class _ProfessionalsScreenState extends State<ProfessionalsScreen> {
     ).pushNamed(AppRoutes.professionalProfile, arguments: draft);
   }
 
-  void _requestToAllProfessionals() {
-    final matches = _filteredProfessionals;
-    if (matches.isEmpty) return;
-    final professional = matches.first;
-    final draft =
-        (_draft ??
-                ServiceRequestDraft(
-                  categoryId: professional.categoryId,
-                  categoryName: professional.category,
-                ))
-            .copyWith(
-              professionalId: null,
-              professionalName: null,
-              professionalRating: null,
-              description: _query.trim().isEmpty
-                  ? 'Solicitud de ${professional.category} creada desde la app.'
-                  : _query.trim(),
-              estimatedPrice: double.tryParse(professional.basePrice),
-            );
-    Navigator.of(context).pushNamed(AppRoutes.bookingSummary, arguments: draft);
-  }
-
   @override
   Widget build(BuildContext context) {
     return BrandedScaffold(
@@ -130,7 +123,7 @@ class _ProfessionalsScreenState extends State<ProfessionalsScreen> {
             'Profesionales cerca de ti',
             style: TextStyle(
               color: Colors.white,
-              fontSize: 31,
+              fontSize: 26,
               fontWeight: FontWeight.w900,
               height: 1.05,
               letterSpacing: 0,
@@ -143,7 +136,7 @@ class _ProfessionalsScreenState extends State<ProfessionalsScreen> {
                 : '${_draft!.categoryName} disponibles para atender ahora',
             style: TextStyle(
               color: AppTheme.mutedText,
-              fontSize: 16,
+              fontSize: 14,
               fontWeight: FontWeight.w600,
               letterSpacing: 0,
             ),
@@ -154,7 +147,10 @@ class _ProfessionalsScreenState extends State<ProfessionalsScreen> {
             onChanged: (value) => setState(() => _query = value),
           ),
           const SizedBox(height: 12),
-          const _FilterBar(),
+          _FilterBar(
+            active: _sort,
+            onChanged: (sort) => setState(() => _sort = sort),
+          ),
           const SizedBox(height: 18),
           Expanded(
             child: _ProfessionalsBody(
@@ -170,18 +166,10 @@ class _ProfessionalsScreenState extends State<ProfessionalsScreen> {
           ),
           const SizedBox(height: 12),
           AppButton(
-            label: _filteredProfessionals.isEmpty
-                ? 'BUSCA UN SERVICIO DISPONIBLE'
-                : 'SOLICITAR AHORA A PROFESIONALES',
-            onPressed: _requestToAllProfessionals,
-          ),
-          const SizedBox(height: 10),
-          AppButton(
             label: _selectedProfessional == null
                 ? 'SELECCIONA UN PROFESIONAL'
-                : 'CONTINUAR CON ${_selectedProfessional!.fullName.toUpperCase()}',
+                : 'CONTINUAR',
             onPressed: _openSelectedProfessional,
-            outlined: true,
           ),
         ],
       ),
@@ -228,8 +216,6 @@ class _ProfessionalsBody extends StatelessWidget {
 
     return ListView(
       children: [
-        const _BroadcastInfoCard(),
-        const SizedBox(height: 12),
         for (final professional in professionals)
           _ProfessionalCard(
             name: professional.fullName,
@@ -242,42 +228,6 @@ class _ProfessionalsBody extends StatelessWidget {
             onTap: () => onSelect(professional),
           ),
       ],
-    );
-  }
-}
-
-class _BroadcastInfoCard extends StatelessWidget {
-  const _BroadcastInfoCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.yellow,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: const Row(
-        children: [
-          Icon(
-            Icons.notifications_active_rounded,
-            color: Colors.black,
-            size: 30,
-          ),
-          SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'Toca “Solicitar ahora” para enviar tu solicitud a todos los profesionales disponibles de este servicio.',
-              style: TextStyle(
-                color: Colors.black,
-                fontSize: 14,
-                fontWeight: FontWeight.w900,
-                height: 1.25,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -314,52 +264,76 @@ class _SearchBox extends StatelessWidget {
 }
 
 class _FilterBar extends StatelessWidget {
-  const _FilterBar();
+  const _FilterBar({required this.active, required this.onChanged});
+
+  final _ProfessionalSort active;
+  final ValueChanged<_ProfessionalSort> onChanged;
 
   @override
   Widget build(BuildContext context) {
     return Row(
-      children: const [
-        _FilterChip(label: 'Más cerca', active: true),
-        SizedBox(width: 10),
-        _FilterChip(label: 'Mejor calificado'),
-        SizedBox(width: 10),
-        _FilterChip(label: 'Precio'),
+      children: [
+        _FilterChip(
+          label: 'Más cerca',
+          active: active == _ProfessionalSort.nearby,
+          onTap: () => onChanged(_ProfessionalSort.nearby),
+        ),
+        const SizedBox(width: 10),
+        _FilterChip(
+          label: 'Mejor calificado',
+          active: active == _ProfessionalSort.rating,
+          onTap: () => onChanged(_ProfessionalSort.rating),
+        ),
+        const SizedBox(width: 10),
+        _FilterChip(
+          label: 'Precio',
+          active: active == _ProfessionalSort.price,
+          onTap: () => onChanged(_ProfessionalSort.price),
+        ),
       ],
     );
   }
 }
 
 class _FilterChip extends StatelessWidget {
-  const _FilterChip({required this.label, this.active = false});
+  const _FilterChip({
+    required this.label,
+    required this.onTap,
+    this.active = false,
+  });
 
   final String label;
   final bool active;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Container(
-        height: 42,
-        decoration: BoxDecoration(
-          color: active ? AppTheme.yellow : const Color(0xFF181816),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: active
-                ? AppTheme.yellow
-                : Colors.white.withValues(alpha: 0.12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          height: 42,
+          decoration: BoxDecoration(
+            color: active ? AppTheme.yellow : const Color(0xFF181816),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: active
+                  ? AppTheme.yellow
+                  : Colors.white.withValues(alpha: 0.12),
+            ),
           ),
-        ),
-        alignment: Alignment.center,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            label,
-            style: TextStyle(
-              color: active ? AppTheme.black : Colors.white,
-              fontSize: 13,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0,
+          alignment: Alignment.center,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              style: TextStyle(
+                color: active ? AppTheme.black : Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0,
+              ),
             ),
           ),
         ),
@@ -367,6 +341,8 @@ class _FilterChip extends StatelessWidget {
     );
   }
 }
+
+enum _ProfessionalSort { nearby, rating, price }
 
 class _ProfessionalCard extends StatelessWidget {
   const _ProfessionalCard({

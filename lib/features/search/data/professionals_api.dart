@@ -25,6 +25,8 @@ class ProfessionalDto {
     required this.rating,
     required this.totalJobs,
     required this.basePrice,
+    this.latitude,
+    this.longitude,
   });
 
   final int id;
@@ -34,6 +36,8 @@ class ProfessionalDto {
   final String rating;
   final int totalJobs;
   final String basePrice;
+  final double? latitude;
+  final double? longitude;
 
   factory ProfessionalDto.fromJson(Map<String, dynamic> json) {
     return ProfessionalDto(
@@ -44,6 +48,12 @@ class ProfessionalDto {
       rating: json['rating'].toString(),
       totalJobs: json['total_jobs'] as int,
       basePrice: json['base_price'].toString(),
+      latitude: json['latitude'] == null
+          ? null
+          : double.tryParse(json['latitude'].toString()),
+      longitude: json['longitude'] == null
+          ? null
+          : double.tryParse(json['longitude'].toString()),
     );
   }
 }
