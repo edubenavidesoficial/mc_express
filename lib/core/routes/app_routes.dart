@@ -18,6 +18,8 @@ import 'package:mc_express/features/professional/presentation/professional_profi
 import 'package:mc_express/features/professional/presentation/professional_work_screen.dart';
 import 'package:mc_express/features/profile/presentation/account_screen.dart';
 import 'package:mc_express/features/profile/presentation/history_screen.dart';
+import 'package:mc_express/features/profile/presentation/professional_settings_screen.dart';
+import 'package:mc_express/features/splash/presentation/goodbye_screen.dart';
 import 'package:mc_express/features/search/presentation/professionals_screen.dart';
 import 'package:mc_express/features/splash/presentation/splash_screen.dart';
 
@@ -45,6 +47,8 @@ class AppRoutes {
   static const String rating = '/rating';
   static const String history = '/history';
   static const String account = '/account';
+  static const String professionalSettings = '/professional-settings';
+  static const String goodbye = '/goodbye';
 
   static Map<String, WidgetBuilder> get routes {
     return {
@@ -69,6 +73,8 @@ class AppRoutes {
       rating: (_) => const RatingScreen(),
       history: (_) => const HistoryScreen(),
       account: (_) => const AccountScreen(),
+      professionalSettings: (_) => const ProfessionalSettingsScreen(),
+      goodbye: (_) => const GoodbyeScreen(),
     };
   }
 }

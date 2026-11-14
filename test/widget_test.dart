@@ -13,22 +13,18 @@ Map<String, WidgetBuilder> get _testRoutes {
 }
 
 void main() {
-  testWidgets('Shows guest welcome and opens professional search', (
+  testWidgets('Shows role selection after the animated splash', (
     WidgetTester tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const MyApp());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1500));
     await tester.pumpAndSettle();
 
-    expect(find.text('Encuentra profesionales cerca de ti'), findsOneWidget);
-
-    await tester.ensureVisible(find.text('Explorar servicios'));
-    await tester.tap(find.text('Explorar servicios'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Profesionales cerca de ti'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.text('No se pudieron cargar profesionales.'), findsOneWidget);
+    expect(find.text('Bienvenido a MC Trabajo Express'), findsOneWidget);
+    expect(find.text('TRABAJADOR'), findsOneWidget);
+    expect(find.text('CLIENTE'), findsOneWidget);
   });
 
   testWidgets('Shows the map-first home flow', (

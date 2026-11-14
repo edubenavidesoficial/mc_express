@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:mc_express/core/constants/app_assets.dart';
 import 'package:mc_express/core/routes/app_routes.dart';
@@ -14,7 +16,8 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
-  bool _isCheckingSession = true;
+  final bool _isCheckingSession = true;
+  Timer? _splashTimer;
 
   @override
   void initState() {
@@ -26,7 +29,10 @@ class _SplashScreenState extends State<SplashScreen> {
     final isLoggedIn = await SessionStore.instance.isLoggedIn;
     if (!mounted) return;
     if (!isLoggedIn) {
-      setState(() => _isCheckingSession = false);
+      _splashTimer = Timer(const Duration(milliseconds: 1400), () {
+        if (!mounted) return;
+        Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.accountType, (route) => false);
+      });
       return;
     }
     final unlocked = await SessionLockService.instance.authenticate();
@@ -40,6 +46,12 @@ class _SplashScreenState extends State<SplashScreen> {
         context,
       ).pushNamedAndRemoveUntil(AppRoutes.auth, (route) => false);
     }
+  }
+
+  @override
+  void dispose() {
+    _splashTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _continue(BuildContext context) async {
@@ -63,8 +75,26 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isCheckingSession) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator(color: AppTheme.yellow)),
+      return Scaffold(
+        backgroundColor: AppTheme.black,
+        body: Center(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: .72, end: 1),
+            duration: const Duration(milliseconds: 1100),
+            curve: Curves.easeOutBack,
+            builder: (context, scale, child) => Transform.scale(
+              scale: scale,
+              child: FadeTransition(
+                opacity: AlwaysStoppedAnimation(scale.clamp(0.0, 1.0)),
+                child: child,
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: Image.asset(AppAssets.logo, width: 250, fit: BoxFit.cover),
+            ),
+          ),
+        ),
       );
     }
 

@@ -11,6 +11,10 @@ class SessionStore {
   static const _userPhoneKey = 'user_phone';
   static const _userEmailKey = 'user_email';
   static const _userRoleKey = 'user_role';
+  static const _profilePhotoKey = 'profile_photo_path';
+  static const _walletQrSavedKey = 'wallet_qr_saved';
+  static const _paymentBankKey = 'payment_bank';
+  static const _paymentAccountKey = 'payment_account';
 
   Future<String?> get token async {
     final prefs = await SharedPreferences.getInstance();
@@ -40,6 +44,29 @@ class SessionStore {
   Future<String?> get userRole async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_userRoleKey);
+  }
+
+  Future<String?> get profilePhotoPath async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_profilePhotoKey);
+  }
+
+  Future<void> saveProfilePhotoPath(String path) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_profilePhotoKey, path);
+  }
+
+  Future<void> saveWalletQrPreference(bool saved) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_walletQrSavedKey, saved);
+  }
+
+  Future<String?> get paymentBank async => (await SharedPreferences.getInstance()).getString(_paymentBankKey);
+  Future<String?> get paymentAccount async => (await SharedPreferences.getInstance()).getString(_paymentAccountKey);
+  Future<void> savePaymentAccount({required String bank, required String account}) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_paymentBankKey, bank);
+    await prefs.setString(_paymentAccountKey, account);
   }
 
   Future<bool> get isLoggedIn async => (await token) != null;

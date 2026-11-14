@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:mc_express/core/storage/session_store.dart';
 import 'package:mc_express/core/routes/app_routes.dart';
 import 'package:mc_express/core/theme/app_theme.dart';
 import 'package:mc_express/core/widgets/branded_scaffold.dart';
@@ -24,6 +26,8 @@ class _RechargeScreenState extends State<RechargeScreen> {
   double _amount = 20;
   _RechargeMethod _method = _RechargeMethod.transfer;
   bool _saving = false;
+  bool _showQr = false;
+  bool _qrSaved = false;
 
   @override
   void initState() {
@@ -337,6 +341,16 @@ class _RechargeScreenState extends State<RechargeScreen> {
             ],
           ),
           const SizedBox(height: 30),
+          _WalletQrCard(
+            showQr: _showQr,
+            saved: _qrSaved,
+            onToggle: () => setState(() => _showQr = !_showQr),
+            onSave: () async {
+              await SessionStore.instance.saveWalletQrPreference(true);
+              if (mounted) setState(() => _qrSaved = true);
+            },
+          ),
+          const SizedBox(height: 20),
           AppButton(
             label: _saving ? 'GUARDANDO...' : 'CONFIRMAR RECARGA',
             onPressed: _saving ? null : _openVerificationSheet,
@@ -355,6 +369,33 @@ class _RechargeScreenState extends State<RechargeScreen> {
 }
 
 enum _RechargeMethod { transfer, card }
+
+class _WalletQrCard extends StatelessWidget {
+  const _WalletQrCard({required this.showQr, required this.saved, required this.onToggle, required this.onSave});
+  final bool showQr;
+  final bool saved;
+  final VoidCallback onToggle;
+  final VoidCallback onSave;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(color: const Color(0xFF171716), borderRadius: BorderRadius.circular(14), border: Border.all(color: AppTheme.yellow.withValues(alpha: .45))),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Row(children: [Icon(Icons.qr_code_2_rounded, color: AppTheme.yellow), SizedBox(width: 10), Expanded(child: Text('QR para recibir pagos', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)))]),
+      const SizedBox(height: 8),
+      const Text('Muéstralo para que otros usuarios puedan pagarte directamente en tu billetera MC Express.', style: TextStyle(color: AppTheme.mutedText, height: 1.3)),
+      const SizedBox(height: 14),
+      if (showQr) ...[
+        Center(child: Container(color: Colors.white, padding: const EdgeInsets.all(12), child: FutureBuilder<int?>(future: SessionStore.instance.userId, builder: (context, snapshot) => QrImageView(data: 'mc-express://wallet/receive/${snapshot.data ?? 'account'}', size: 180, version: QrVersions.auto)))),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(onPressed: onSave, icon: Icon(saved ? Icons.check_rounded : Icons.bookmark_rounded), label: Text(saved ? 'QR GUARDADO' : 'GUARDAR MI QR')),
+      ] else
+        AppButton(label: 'MOSTRAR MI QR', onPressed: onToggle),
+      if (showQr) TextButton(onPressed: onToggle, child: const Text('Omitir por ahora')),
+    ]),
+  );
+}
 
 class _PaymentMethodsBox extends StatelessWidget {
   const _PaymentMethodsBox({required this.selected, required this.onSelected});

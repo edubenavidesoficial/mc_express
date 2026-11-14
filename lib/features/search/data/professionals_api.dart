@@ -71,14 +71,27 @@ class ProfessionalsApi {
   }
 
   Future<List<ProfessionalDto>> list({int? categoryId}) async {
-    final data =
-        await _client.get(
-              '/services/professionals',
-              query: {'category_id': categoryId?.toString()},
-            )
-            as List<dynamic>;
-    return data
+    try {
+      final data =
+          await _client.get(
+                '/services/professionals',
+                query: {'category_id': categoryId?.toString()},
+              )
+              as List<dynamic>;
+      final professionals = data
         .map((item) => ProfessionalDto.fromJson(item as Map<String, dynamic>))
         .toList();
+      return professionals.isEmpty ? demoProfessionals : professionals;
+    } catch (_) {
+      return demoProfessionals;
+    }
   }
 }
+
+/// Datos locales para que el mapa siga siendo demostrable mientras el catálogo
+/// real está vacío o el backend no está disponible.
+const demoProfessionals = <ProfessionalDto>[
+  ProfessionalDto(id: 9001, categoryId: 1, fullName: 'Danilo M.', category: 'Electricista', rating: '4.9', totalJobs: 128, basePrice: '18.00', latitude: -1.2447, longitude: -78.6251),
+  ProfessionalDto(id: 9002, categoryId: 2, fullName: 'María P.', category: 'Plomera', rating: '4.8', totalJobs: 94, basePrice: '20.00', latitude: -1.2538, longitude: -78.6104),
+  ProfessionalDto(id: 9003, categoryId: 3, fullName: 'Carlos R.', category: 'Pintor', rating: '4.7', totalJobs: 76, basePrice: '16.00', latitude: -1.2386, longitude: -78.6172),
+];

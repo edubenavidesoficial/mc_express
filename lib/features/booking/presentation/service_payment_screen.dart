@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:mc_express/core/routes/app_routes.dart';
 import 'package:mc_express/core/theme/app_theme.dart';
 import 'package:mc_express/core/widgets/branded_scaffold.dart';
@@ -6,6 +7,8 @@ import 'package:mc_express/features/auth/data/app_settings_api.dart';
 import 'package:mc_express/features/booking/data/service_request_draft.dart';
 import 'package:mc_express/features/booking/data/service_requests_api.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:mc_express/core/storage/session_store.dart';
+import 'package:mc_express/features/profile/data/account_api.dart';
 
 class ServicePaymentScreen extends StatefulWidget {
   const ServicePaymentScreen({super.key});
@@ -20,10 +23,26 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
   );
   final _api = ServiceRequestsApi();
   final _settingsApi = AppSettingsApi();
+  final _accountApi = AccountApi();
   final _notesController = TextEditingController();
   late final Future<AppSettings> _settingsFuture;
   String _selectedMethod = 'cash';
   bool _saving = false;
+
+  Future<Map<String, String>?> _paymentAccount() async {
+    try {
+      final remote = await _accountApi.paymentAccount();
+      if (remote['configured'] == true) {
+        return {'bank': remote['bank'].toString(), 'account': remote['account'].toString()};
+      }
+    } catch (_) {
+      // Conserva el respaldo local si el servidor está temporalmente fuera de línea.
+    }
+    final bank = await SessionStore.instance.paymentBank;
+    final account = await SessionStore.instance.paymentAccount;
+    if (bank == null || account == null) return null;
+    return {'bank': bank, 'account': account};
+  }
 
   @override
   void initState() {
@@ -72,6 +91,15 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
             const SizedBox(height: 36),
             _AmountLine(amount: amount),
             const SizedBox(height: 30),
+            FutureBuilder<Map<String, String>?>(
+              future: _paymentAccount(),
+              builder: (context, snapshot) {
+                final paymentAccount = snapshot.data;
+                if (paymentAccount == null) return const SizedBox.shrink();
+                return _PaymentAccountCard(bank: paymentAccount['bank']!, account: paymentAccount['account']!, amount: amount);
+              },
+            ),
+            const SizedBox(height: 18),
             FutureBuilder<AppSettings>(
               future: _settingsFuture,
               builder: (context, snapshot) {
@@ -240,6 +268,14 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
       if (mounted) setState(() => _saving = false);
     }
   }
+}
+
+class _PaymentAccountCard extends StatelessWidget {
+  const _PaymentAccountCard({required this.bank, required this.account, required this.amount});
+  final String bank, account;
+  final double amount;
+  @override
+  Widget build(BuildContext context) => Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: const Color(0xFFF4F3EE), borderRadius: BorderRadius.circular(18)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Pagar al conductor \$${amount.toStringAsFixed(2)}', style: const TextStyle(color: Colors.black, fontSize: 24, fontWeight: FontWeight.w900)), const SizedBox(height: 18), Row(children: [const Icon(Icons.account_balance_rounded, color: Colors.black, size: 38), const SizedBox(width: 14), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(account, style: const TextStyle(color: Colors.black, fontSize: 22, fontWeight: FontWeight.w800)), Text(bank, style: const TextStyle(color: Colors.black87, fontSize: 18))]))]), const SizedBox(height: 18), SizedBox(width: double.infinity, child: FilledButton(onPressed: () async { await Clipboard.setData(ClipboardData(text: 'Banco: $bank\nCuenta: $account\nValor: \$${amount.toStringAsFixed(2)}')); if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Datos de transferencia copiados.'))); }, style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB9F20D), foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 18)), child: const Text('COPIAR DATOS DE LA TRANSFERENCIA', style: TextStyle(fontWeight: FontWeight.w900))))]));
 }
 
 class _PaymentMethodPicker extends StatelessWidget {

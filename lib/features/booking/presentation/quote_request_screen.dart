@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:mc_express/core/routes/app_routes.dart';
 import 'package:mc_express/core/theme/app_theme.dart';
 import 'package:mc_express/core/widgets/branded_scaffold.dart';
@@ -13,6 +15,17 @@ class QuoteRequestScreen extends StatefulWidget {
 class _QuoteRequestScreenState extends State<QuoteRequestScreen> {
   final _serviceController = TextEditingController();
   final _descriptionController = TextEditingController();
+  final _speech = stt.SpeechToText();
+  XFile? _photo;
+  bool _listening = false;
+
+  Future<void> _toggleVoice() async {
+    if (_listening) { await _speech.stop(); setState(() => _listening = false); return; }
+    final ready = await _speech.initialize();
+    if (!ready) return;
+    setState(() => _listening = true);
+    await _speech.listen(listenOptions: stt.SpeechListenOptions(localeId: 'es_EC'), onResult: (result) { _descriptionController.text = result.recognizedWords; _descriptionController.selection = TextSelection.collapsed(offset: _descriptionController.text.length); });
+  }
 
   @override
   void dispose() {
@@ -60,6 +73,10 @@ class _QuoteRequestScreenState extends State<QuoteRequestScreen> {
             ),
             const SizedBox(height: 14),
             _LargeQuoteField(controller: _descriptionController),
+            const SizedBox(height: 12),
+            Row(children: [Expanded(child: OutlinedButton.icon(onPressed: _toggleVoice, icon: Icon(_listening ? Icons.stop_rounded : Icons.mic_rounded), label: Text(_listening ? 'DETENER AUDIO' : 'HABLAR'))), const SizedBox(width: 10), Expanded(child: OutlinedButton.icon(onPressed: () async { final picked = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 75); if (picked != null) setState(() => _photo = picked); }, icon: const Icon(Icons.camera_alt_rounded), label: Text(_photo == null ? 'TOMAR FOTO' : 'FOTO LISTA')))]),
+            const SizedBox(height: 14),
+            _EstimateCard(description: _descriptionController.text),
             const SizedBox(height: 14),
             AppButton(
               label: 'BUSCAR PROFESIONAL',
@@ -176,4 +193,10 @@ class _LargeQuoteField extends StatelessWidget {
       ),
     );
   }
+}
+
+class _EstimateCard extends StatelessWidget {
+  const _EstimateCard({required this.description});
+  final String description;
+  @override Widget build(BuildContext context) { final complexity = description.length > 120 ? 'alta' : description.length > 45 ? 'media' : 'básica'; final estimate = complexity == 'alta' ? 45 : complexity == 'media' ? 30 : 20; return Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: const Color(0xFF171716), borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.yellow.withValues(alpha: .3))), child: Row(children: [const Icon(Icons.auto_graph_rounded, color: AppTheme.yellow), const SizedBox(width: 12), Expanded(child: Text('Estimación inicial MC: \$$estimate – \$${estimate + 18} según distancia, tiempo y dificultad.', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)))])); }
 }

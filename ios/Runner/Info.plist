@@ -28,6 +28,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>MC Express usa la cámara para enviar fotos del servicio al profesional.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>MC Express usa el micrófono para describir solicitudes por voz.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>MC Express usa Face ID para proteger tu sesión guardada.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

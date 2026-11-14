@@ -269,10 +269,56 @@ class _HomeScreenState extends State<HomeScreen> {
               onSelectCategory: _selectCategory,
             ),
           ),
+          Positioned(
+            left: 18,
+            // Mantener el asistente sobre el mapa para no cubrir las categorías.
+            bottom: 390 + bottomInset,
+            child: _AiAssistantButton(onTap: () => _showAssistant(context)),
+          ),
         ],
       ),
     );
   }
+
+  void _showAssistant(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF171715),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      builder: (_) => Padding(
+        padding: EdgeInsets.fromLTRB(22, 18, 22, 24 + MediaQuery.paddingOf(context).bottom),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const CircleAvatar(backgroundColor: AppTheme.yellow, child: Icon(Icons.auto_awesome_rounded, color: Colors.black)),
+            const SizedBox(width: 12),
+            const Expanded(child: Text('Asistente MC Express', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900))),
+          ]),
+          const SizedBox(height: 14),
+          const Text('¡Hola! Puedo ayudarte a encontrar profesionales, crear una solicitud y revisar tus servicios más rápido.', style: TextStyle(color: AppTheme.mutedText, fontSize: 15, height: 1.35)),
+          const SizedBox(height: 18),
+          _AssistantAction(icon: Icons.search_rounded, label: 'Buscar un profesional', onTap: () { Navigator.pop(context); Navigator.pushNamed(context, AppRoutes.professionals); }),
+          _AssistantAction(icon: Icons.campaign_rounded, label: 'Mandar una solicitud', onTap: () { Navigator.pop(context); Navigator.pushNamed(context, AppRoutes.quoteRequest); }),
+          _AssistantAction(icon: Icons.help_outline_rounded, label: '¿Qué opciones tengo?', onTap: () => showDialog(context: context, builder: (_) => const AlertDialog(title: Text('Puedo ayudarte'), content: Text('Busca por oficio, revisa perfiles, solicita cotizaciones, conversa con tu profesional y consulta el estado de tus servicios.')))),
+        ]),
+      ),
+    );
+  }
+}
+
+class _AiAssistantButton extends StatelessWidget {
+  const _AiAssistantButton({required this.onTap});
+  final VoidCallback onTap;
+  @override Widget build(BuildContext context) => FloatingActionButton(
+    heroTag: 'mc-ai', onPressed: onTap, backgroundColor: AppTheme.yellow, foregroundColor: Colors.black,
+    child: const Icon(Icons.auto_awesome_rounded),
+  );
+}
+
+class _AssistantAction extends StatelessWidget {
+  const _AssistantAction({required this.icon, required this.label, required this.onTap});
+  final IconData icon; final String label; final VoidCallback onTap;
+  @override Widget build(BuildContext context) => ListTile(onTap: onTap, contentPadding: EdgeInsets.zero, leading: Icon(icon, color: AppTheme.yellow), title: Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)), trailing: const Icon(Icons.chevron_right, color: Colors.white54));
 }
 
 class _DarkCityMap extends StatelessWidget {

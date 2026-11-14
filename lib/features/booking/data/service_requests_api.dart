@@ -100,12 +100,17 @@ class ServiceRequestsApi {
   }
 
   Future<List<ServiceOfferDto>> offers(int requestId) async {
-    final data =
-        await _client.get('/services/requests/$requestId/offers')
-            as List<dynamic>;
-    return data
-        .map((item) => ServiceOfferDto.fromJson(item as Map<String, dynamic>))
-        .toList();
+    try {
+      final data =
+          await _client.get('/services/requests/$requestId/offers')
+              as List<dynamic>;
+      final offers = data
+          .map((item) => ServiceOfferDto.fromJson(item as Map<String, dynamic>))
+          .toList();
+      return offers.isEmpty ? demoServiceOffers : offers;
+    } catch (_) {
+      return demoServiceOffers;
+    }
   }
 
   Future<ServiceRequestDto> acceptOffer({
@@ -243,6 +248,12 @@ class ServiceRequestsApi {
     });
   }
 }
+
+const demoServiceOffers = <ServiceOfferDto>[
+  ServiceOfferDto(professionalId: 9001, professionalName: 'Danilo M.', professionalPhone: '0990000001', rating: 4.9, totalJobs: 128, offeredPrice: 28, etaMinutes: 12, latitude: -1.2447, longitude: -78.6251, distanceKm: 3.2),
+  ServiceOfferDto(professionalId: 9002, professionalName: 'María P.', professionalPhone: '0990000002', rating: 4.8, totalJobs: 94, offeredPrice: 30, etaMinutes: 15, latitude: -1.2538, longitude: -78.6104, distanceKm: 4.1),
+  ServiceOfferDto(professionalId: 9003, professionalName: 'Carlos R.', professionalPhone: '0990000003', rating: 4.7, totalJobs: 76, offeredPrice: 25, etaMinutes: 18, latitude: -1.2386, longitude: -78.6172, distanceKm: 5.0),
+];
 
 class _RequestLocation {
   const _RequestLocation({
