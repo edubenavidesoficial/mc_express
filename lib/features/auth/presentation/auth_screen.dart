@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:mc_express/core/network/api_exception.dart';
+import 'package:mc_express/core/constants/app_assets.dart';
 import 'package:mc_express/core/routes/app_routes.dart';
 import 'package:mc_express/core/security/session_lock_service.dart';
+import 'package:mc_express/core/storage/session_store.dart';
 import 'package:mc_express/core/theme/app_theme.dart';
 import 'package:mc_express/core/widgets/branded_scaffold.dart';
 import 'package:mc_express/features/auth/data/app_settings_api.dart';
@@ -29,6 +31,7 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _isLoading = false;
   bool _readArgs = false;
   bool _isRecovery = false;
+  bool _showForm = false;
   bool _recoveryCodeSent = false;
   String? _error;
   String _targetRole = 'client';
@@ -121,10 +124,14 @@ class _AuthScreenState extends State<AuthScreen> {
       if (!mounted) return;
       await _offerSessionLock();
       if (!mounted) return;
-      if (_targetRole == 'professional' && _isRegister) {
-        Navigator.of(
-          context,
-        ).pushNamedAndRemoveUntil(AppRoutes.professionalWork, (route) => false);
+      final currentRole = await SessionStore.instance.userRole;
+      if (!mounted) return;
+      if ((_targetRole == 'professional' && _isRegister) ||
+          currentRole == 'professional') {
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          AppRoutes.professionalDashboard,
+          (route) => false,
+        );
         return;
       }
       Navigator.of(
@@ -183,36 +190,59 @@ class _AuthScreenState extends State<AuthScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 28),
-            const Center(child: McWordmark()),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+              decoration: BoxDecoration(
+                color: const Color(0xFF10100F),
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: AppTheme.yellow.withValues(alpha: .55)),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.yellow.withValues(alpha: .12),
+                    blurRadius: 22,
+                    spreadRadius: 2,
+                  ),
+                ],
+              ),
+              child: const Center(child: McWordmark()),
+            ),
             const SizedBox(height: 42),
-            Text(
-              _isRecovery
-                  ? 'Recuperar contraseña'
-                  : _isRegister
-                  ? 'Crear cuenta'
-                  : 'Ingresar',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 36,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0,
+            if (_showForm || _isRecovery) ...[
+              Text(
+                _isRecovery
+                    ? 'Recuperar contraseña'
+                    : _isRegister
+                    ? 'Crear cuenta'
+                    : 'Ingresar',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 36,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _isRecovery
-                  ? 'Te enviaremos un código a tu correo registrado.'
-                  : 'Conecta con profesionales reales cerca de tu ubicación.',
-              style: TextStyle(
-                color: AppTheme.mutedText,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                height: 1.35,
-                letterSpacing: 0,
+              const SizedBox(height: 8),
+              Text(
+                _isRecovery
+                    ? 'Te enviaremos un código a tu correo registrado.'
+                    : 'Conecta con profesionales reales cerca de tu ubicación.',
+                style: const TextStyle(
+                  color: AppTheme.mutedText,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  height: 1.35,
+                  letterSpacing: 0,
+                ),
               ),
-            ),
+            ],
             const SizedBox(height: 26),
-            if (!_isRecovery)
+            if (!_showForm && !_isRecovery)
+              _AuthLanding(
+                onPhoneOrEmail: () => setState(() => _showForm = true),
+              )
+            else ...[
+            if (!_isRecovery && !_showForm)
               FutureBuilder<AppSettings>(
                 future: _settingsFuture,
                 builder: (context, snapshot) {
@@ -243,11 +273,11 @@ class _AuthScreenState extends State<AuthScreen> {
             else
               _AuthField(
                 controller: _phoneController,
-                label: _isRegister ? 'Teléfono' : 'Teléfono o correo',
+                label: _isRegister
+                    ? 'Número de teléfono'
+                    : 'Correo electrónico o teléfono celular',
                 icon: Icons.phone_rounded,
-                keyboardType: _isRegister
-                    ? TextInputType.phone
-                    : TextInputType.emailAddress,
+                keyboardType: TextInputType.emailAddress,
               ),
             const SizedBox(height: 14),
             if (_isRegister && !_isRecovery)
@@ -274,6 +304,13 @@ class _AuthScreenState extends State<AuthScreen> {
                 icon: Icons.lock_rounded,
                 obscureText: true,
               ),
+            if (_isRegister && !_isRecovery) ...[
+              const SizedBox(height: 10),
+              const Text(
+                'Usa un número celular activo. Te enviaremos un código para verificarlo antes de completar tu registro.',
+                style: TextStyle(color: AppTheme.mutedText, fontSize: 12, height: 1.3),
+              ),
+            ],
             if (_error != null) ...[
               const SizedBox(height: 14),
               Text(
@@ -326,11 +363,97 @@ class _AuthScreenState extends State<AuthScreen> {
                 });
               },
             ),
+            ],
           ],
         ),
       ),
     );
   }
+}
+
+class _AuthLanding extends StatelessWidget {
+  const _AuthLanding({required this.onPhoneOrEmail});
+
+  final VoidCallback onPhoneOrEmail;
+
+  Future<void> _showLegal(BuildContext context, String title, String body) {
+    return showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppTheme.black,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: AppTheme.yellow.withValues(alpha: .55)),
+        ),
+        title: Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+        content: SingleChildScrollView(
+          child: Text(body, style: const TextStyle(color: AppTheme.mutedText, height: 1.4)),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('ACEPTAR'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: SizedBox(
+          height: 292,
+          child: Image.asset(AppAssets.authHero, fit: BoxFit.cover, alignment: Alignment.topCenter),
+        ),
+      ),
+      const SizedBox(height: 16),
+      const Text(
+        'Elige con confianza.',
+        textAlign: TextAlign.center,
+        style: TextStyle(color: Colors.white, fontSize: 29, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic),
+      ),
+      const Text(
+        'Trabaja con seguridad.',
+        textAlign: TextAlign.center,
+        style: TextStyle(color: AppTheme.yellow, fontSize: 27, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic),
+      ),
+      const SizedBox(height: 12),
+      const Text(
+        'Establece tus condiciones, conecta con personas verificadas y consigue el servicio que necesitas.',
+        textAlign: TextAlign.center,
+        style: TextStyle(color: Colors.white, fontSize: 14, height: 1.35, fontWeight: FontWeight.w600),
+      ),
+      const SizedBox(height: 22),
+      const _SocialButton(icon: Icons.facebook_rounded, label: 'Facebook'),
+      const _SocialButton(icon: Icons.music_note_rounded, label: 'TikTok'),
+      const _SocialButton(icon: Icons.g_mobiledata_rounded, label: 'Google'),
+      const SizedBox(height: 8),
+      Row(children: [
+        Expanded(child: Divider(color: AppTheme.yellow.withValues(alpha: .8))),
+        const Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Text('Ó', style: TextStyle(color: AppTheme.yellow, fontWeight: FontWeight.w900, fontSize: 18))),
+        Expanded(child: Divider(color: AppTheme.yellow.withValues(alpha: .8))),
+      ]),
+      const SizedBox(height: 12),
+      AppButton(label: 'CONTINUAR CON TELÉFONO O CORREO', onPressed: onPhoneOrEmail),
+      const SizedBox(height: 16),
+      Text.rich(
+        TextSpan(
+          text: 'Al unirte a nuestra aplicación, aceptas nuestros ',
+          children: [
+            WidgetSpan(child: GestureDetector(onTap: () => _showLegal(context, 'Términos de uso', 'Estos términos regulan el uso de MC Trabajo Express, la publicación de solicitudes, la comunicación entre usuarios y las responsabilidades de cada cuenta.'), child: const Text('Términos de uso', style: TextStyle(color: AppTheme.yellow, decoration: TextDecoration.underline, fontWeight: FontWeight.w800)))),
+            const TextSpan(text: ' y '),
+            WidgetSpan(child: GestureDetector(onTap: () => _showLegal(context, 'Política de privacidad', 'MC Trabajo Express utiliza los datos necesarios para crear la cuenta, coordinar servicios, gestionar pagos y proteger la seguridad de la plataforma.'), child: const Text('Política de privacidad', style: TextStyle(color: AppTheme.yellow, decoration: TextDecoration.underline, fontWeight: FontWeight.w800)))),
+          ],
+        ),
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: AppTheme.mutedText, fontSize: 12, height: 1.35),
+      ),
+    ],
+  );
 }
 
 class _AuthOptions extends StatelessWidget {
@@ -348,13 +471,12 @@ class _AuthOptions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Se muestran desde ahora para mantener la experiencia visual definida.
+    // Cada proveedor informa que está en configuración hasta activar OAuth.
     final activeButtons = <Widget>[
-      if (settings?.facebookEnabled == true)
-        const _SocialButton(icon: Icons.facebook_rounded, label: 'Facebook'),
-      if (settings?.tiktokEnabled == true)
-        const _SocialButton(icon: Icons.music_note_rounded, label: 'TikTok'),
-      if (settings?.googleEnabled == true)
-        const _SocialButton(icon: Icons.g_mobiledata_rounded, label: 'Google'),
+      const _SocialButton(icon: Icons.facebook_rounded, label: 'Facebook'),
+      const _SocialButton(icon: Icons.music_note_rounded, label: 'TikTok'),
+      const _SocialButton(icon: Icons.g_mobiledata_rounded, label: 'Google'),
     ];
 
     if (!isRegister) {
@@ -457,27 +579,55 @@ class _SocialButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final background = switch (label) {
+      'Facebook' => const Color(0xFF1877F2),
+      'Google' => Colors.white,
+      'TikTok' => Colors.black,
+      _ => const Color(0xFF10100F),
+    };
+    final foreground = label == 'Google' ? Colors.black : Colors.white;
     return Container(
       height: 50,
       margin: const EdgeInsets.only(bottom: 9),
       decoration: BoxDecoration(
-        color: const Color(0xFF10100F),
+      color: background,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+      border: Border.all(color: label == 'Google' ? Colors.white : Colors.transparent),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, color: AppTheme.yellow),
-          const SizedBox(width: 10),
-          Text(
-            'Continuar con $label',
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            backgroundColor: AppTheme.black,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+              side: BorderSide(color: AppTheme.yellow.withValues(alpha: .65)),
             ),
+            title: const Text(
+              'Servicio en configuración',
+              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900),
+            ),
+            content: Text(
+              'El acceso con $label estará disponible cuando terminemos de conectar su API de autenticación.',
+              style: const TextStyle(color: AppTheme.mutedText, height: 1.35),
+            ),
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('ENTENDIDO'),
+              ),
+            ],
           ),
-        ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: label == 'Google' ? const Color(0xFF4285F4) : foreground),
+            const SizedBox(width: 10),
+            Text('Continuar con $label', style: TextStyle(color: foreground, fontWeight: FontWeight.w900)),
+          ],
+        ),
       ),
     );
   }

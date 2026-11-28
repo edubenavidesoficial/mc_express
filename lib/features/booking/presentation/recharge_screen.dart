@@ -222,6 +222,11 @@ class _RechargeScreenState extends State<RechargeScreen> {
                           if (!mounted) return;
                           await _showSubmittedDialog();
                           if (mounted) {
+                            setState(
+                              () => _balanceFuture = _api.walletBalance(),
+                            );
+                          }
+                          if (mounted) {
                             Navigator.of(
                               this.context,
                             ).pushNamed(AppRoutes.history);
@@ -250,19 +255,55 @@ class _RechargeScreenState extends State<RechargeScreen> {
   Future<void> _showSubmittedDialog() => showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      backgroundColor: const Color(0xFF202020),
-      title: const Text(
-        'Solicitud enviada',
-        style: TextStyle(color: Colors.white),
+      backgroundColor: AppTheme.black,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: AppTheme.yellow.withValues(alpha: .65)),
+      ),
+      title: Column(
+        children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: const BoxDecoration(
+              color: Color(0xFF62D62F),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.check_rounded,
+              color: Colors.white,
+              size: 48,
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Text(
+            'RECARGA ENVIADA',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ],
       ),
       content: const Text(
-        'Tu recarga está en proceso de verificación. El saldo se acreditará cuando administración la apruebe.',
-        style: TextStyle(color: AppTheme.mutedText),
+        'Recibimos tu comprobante. Administración verificará el pago y actualizará tu saldo cuando lo apruebe.',
+        textAlign: TextAlign.center,
+        style: TextStyle(color: AppTheme.mutedText, height: 1.35),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('VER HISTORIAL'),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTheme.yellow,
+              foregroundColor: Colors.black,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+            ),
+            child: const Text('VER HISTORIAL'),
+          ),
         ),
       ],
     ),
@@ -371,7 +412,12 @@ class _RechargeScreenState extends State<RechargeScreen> {
 enum _RechargeMethod { transfer, card }
 
 class _WalletQrCard extends StatelessWidget {
-  const _WalletQrCard({required this.showQr, required this.saved, required this.onToggle, required this.onSave});
+  const _WalletQrCard({
+    required this.showQr,
+    required this.saved,
+    required this.onToggle,
+    required this.onSave,
+  });
   final bool showQr;
   final bool saved;
   final VoidCallback onToggle;
@@ -380,20 +426,67 @@ class _WalletQrCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(color: const Color(0xFF171716), borderRadius: BorderRadius.circular(14), border: Border.all(color: AppTheme.yellow.withValues(alpha: .45))),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Row(children: [Icon(Icons.qr_code_2_rounded, color: AppTheme.yellow), SizedBox(width: 10), Expanded(child: Text('QR para recibir pagos', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)))]),
-      const SizedBox(height: 8),
-      const Text('Muéstralo para que otros usuarios puedan pagarte directamente en tu billetera MC Express.', style: TextStyle(color: AppTheme.mutedText, height: 1.3)),
-      const SizedBox(height: 14),
-      if (showQr) ...[
-        Center(child: Container(color: Colors.white, padding: const EdgeInsets.all(12), child: FutureBuilder<int?>(future: SessionStore.instance.userId, builder: (context, snapshot) => QrImageView(data: 'mc-express://wallet/receive/${snapshot.data ?? 'account'}', size: 180, version: QrVersions.auto)))),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(onPressed: onSave, icon: Icon(saved ? Icons.check_rounded : Icons.bookmark_rounded), label: Text(saved ? 'QR GUARDADO' : 'GUARDAR MI QR')),
-      ] else
-        AppButton(label: 'MOSTRAR MI QR', onPressed: onToggle),
-      if (showQr) TextButton(onPressed: onToggle, child: const Text('Omitir por ahora')),
-    ]),
+    decoration: BoxDecoration(
+      color: const Color(0xFF171716),
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: AppTheme.yellow.withValues(alpha: .45)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Row(
+          children: [
+            Icon(Icons.qr_code_2_rounded, color: AppTheme.yellow),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'QR para recibir pagos',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Muéstralo al finalizar un trabajo para recibir pagos directamente en tu billetera MC Express.',
+          style: TextStyle(color: AppTheme.mutedText, height: 1.3),
+        ),
+        const SizedBox(height: 14),
+        if (showQr) ...[
+          Center(
+            child: Container(
+              color: Colors.white,
+              padding: const EdgeInsets.all(12),
+              child: FutureBuilder<int?>(
+                future: SessionStore.instance.userId,
+                builder: (context, snapshot) => QrImageView(
+                  data:
+                      'mc-express://wallet/receive/${snapshot.data ?? 'account'}',
+                  size: 180,
+                  version: QrVersions.auto,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: onSave,
+            icon: Icon(saved ? Icons.check_rounded : Icons.bookmark_rounded),
+            label: Text(saved ? 'QR GUARDADO' : 'GUARDAR MI QR'),
+          ),
+        ] else
+          AppButton(label: 'MOSTRAR MI QR', onPressed: onToggle),
+        if (showQr)
+          TextButton(
+            onPressed: onToggle,
+            child: const Text('Omitir por ahora'),
+          ),
+      ],
+    ),
   );
 }
 

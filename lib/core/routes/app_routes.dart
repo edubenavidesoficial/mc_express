@@ -14,7 +14,10 @@ import 'package:mc_express/features/home/presentation/home_screen.dart';
 import 'package:mc_express/features/onboarding/presentation/account_type_screen.dart';
 import 'package:mc_express/features/onboarding/presentation/location_permission_screen.dart';
 import 'package:mc_express/features/onboarding/presentation/service_groups_screen.dart';
+import 'package:mc_express/features/professional/presentation/professional_dashboard_screen.dart';
+import 'package:mc_express/features/professional/presentation/professional_earnings_screen.dart';
 import 'package:mc_express/features/professional/presentation/professional_profile_screen.dart';
+import 'package:mc_express/features/professional/presentation/professional_radar_screen.dart';
 import 'package:mc_express/features/professional/presentation/professional_work_screen.dart';
 import 'package:mc_express/features/profile/presentation/account_screen.dart';
 import 'package:mc_express/features/profile/presentation/history_screen.dart';
@@ -34,6 +37,9 @@ class AppRoutes {
   static const String home = '/home';
   static const String professionals = '/professionals';
   static const String professionalProfile = '/professional-profile';
+  static const String professionalDashboard = '/professional-dashboard';
+  static const String professionalRadar = '/professional-radar';
+  static const String professionalEarnings = '/professional-earnings';
   static const String professionalWork = '/professional-work';
   static const String quoteRequest = '/quote-request';
   static const String bookingSummary = '/booking-summary';
@@ -60,6 +66,9 @@ class AppRoutes {
       home: (_) => const HomeScreen(),
       professionals: (_) => const ProfessionalsScreen(),
       professionalProfile: (_) => const ProfessionalProfileScreen(),
+      professionalDashboard: (_) => const ProfessionalDashboardScreen(),
+      professionalRadar: (_) => const ProfessionalRadarScreen(),
+      professionalEarnings: (_) => const ProfessionalEarningsScreen(),
       professionalWork: (_) => const ProfessionalWorkScreen(),
       quoteRequest: (_) => const QuoteRequestScreen(),
       bookingSummary: (_) => const BookingSummaryScreen(),

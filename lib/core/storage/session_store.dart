@@ -13,6 +13,9 @@ class SessionStore {
   static const _userRoleKey = 'user_role';
   static const _profilePhotoKey = 'profile_photo_path';
   static const _walletQrSavedKey = 'wallet_qr_saved';
+  static const _qrPaymentEnabledKey = 'qr_payment_enabled';
+  static const _weeklyGoalKey = 'professional_weekly_goal';
+  static const _claimedRewardsKey = 'professional_claimed_rewards';
   static const _paymentBankKey = 'payment_bank';
   static const _paymentAccountKey = 'payment_account';
 
@@ -56,9 +59,44 @@ class SessionStore {
     await prefs.setString(_profilePhotoKey, path);
   }
 
+  Future<bool> get walletQrSaved async =>
+      (await SharedPreferences.getInstance()).getBool(_walletQrSavedKey) ??
+      false;
+
   Future<void> saveWalletQrPreference(bool saved) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_walletQrSavedKey, saved);
+  }
+
+  Future<bool> get qrPaymentEnabled async =>
+      (await SharedPreferences.getInstance()).getBool(_qrPaymentEnabledKey) ??
+      false;
+
+  Future<void> saveQrPaymentEnabled(bool enabled) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_qrPaymentEnabledKey, enabled);
+  }
+
+  Future<double?> get weeklyGoal async =>
+      (await SharedPreferences.getInstance()).getDouble(_weeklyGoalKey);
+
+  Future<void> saveWeeklyGoal(double goal) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_weeklyGoalKey, goal);
+  }
+
+  Future<Set<String>> get claimedRewardKeys async {
+    final prefs = await SharedPreferences.getInstance();
+    return (prefs.getStringList(_claimedRewardsKey) ?? const <String>[])
+        .toSet();
+  }
+
+  Future<void> markRewardClaimed(String key) async {
+    final prefs = await SharedPreferences.getInstance();
+    final current = (prefs.getStringList(_claimedRewardsKey) ?? <String>[])
+        .toSet();
+    current.add(key);
+    await prefs.setStringList(_claimedRewardsKey, current.toList());
   }
 
   Future<String?> get paymentBank async => (await SharedPreferences.getInstance()).getString(_paymentBankKey);

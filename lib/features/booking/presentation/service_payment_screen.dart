@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:mc_express/core/routes/app_routes.dart';
 import 'package:mc_express/core/theme/app_theme.dart';
 import 'package:mc_express/core/widgets/branded_scaffold.dart';
+import 'package:mc_express/core/widgets/my_qr_sheet.dart';
 import 'package:mc_express/features/auth/data/app_settings_api.dart';
 import 'package:mc_express/features/booking/data/service_request_draft.dart';
 import 'package:mc_express/features/booking/data/service_requests_api.dart';
@@ -107,11 +108,75 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
                 return _PaymentMethodPicker(
                   selectedMethod: _selectedMethod,
                   settings: settings,
-                  onChanged: (method) =>
-                      setState(() => _selectedMethod = method),
+                  onChanged: (method) {
+                    setState(() => _selectedMethod = method);
+                    if (method == 'qr') {
+                      SessionStore.instance.saveQrPaymentEnabled(true);
+                    }
+                  },
                 );
               },
             ),
+            if (_selectedMethod == 'qr') ...[
+              const SizedBox(height: 18),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF171715),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: AppTheme.yellow.withValues(alpha: 0.7),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(
+                          Icons.qr_code_2_rounded,
+                          color: AppTheme.yellow,
+                          size: 28,
+                        ),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Cobro rápido con código QR',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Tu botón "Ver mi código QR" quedará activo también en la pantalla principal del mapa.',
+                      style: TextStyle(
+                        color: AppTheme.mutedText,
+                        fontSize: 13,
+                        height: 1.3,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: () =>
+                          showMyPaymentQrSheet(context, amount: amount),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppTheme.yellow,
+                        foregroundColor: Colors.black,
+                        minimumSize: const Size.fromHeight(48),
+                      ),
+                      icon: const Icon(Icons.qr_code_scanner_rounded),
+                      label: const Text('VER MI CÓDIGO QR'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 34),
             const Align(
               alignment: Alignment.centerLeft,
@@ -206,6 +271,7 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
 
   String _buttonLabel(String method) {
     return switch (method) {
+      'qr' => 'CONFIRMAR PAGO CON QR',
       'card_credit' => 'COBRAR CON CRÉDITO',
       'card_debit' => 'COBRAR CON DÉBITO',
       'transfer' => 'REGISTRAR TRANSFERENCIA',
@@ -304,6 +370,11 @@ class _PaymentMethodPicker extends StatelessWidget {
         const _PaymentMethod('card_debit', 'Débito', Icons.credit_card_rounded),
         const _PaymentMethod('card_credit', 'Crédito', Icons.add_card_rounded),
       ],
+      const _PaymentMethod(
+        'qr',
+        'Código QR',
+        Icons.qr_code_2_rounded,
+      ),
       const _PaymentMethod(
         'digital_wallet',
         'Billetera digital',

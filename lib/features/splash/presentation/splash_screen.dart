@@ -38,9 +38,14 @@ class _SplashScreenState extends State<SplashScreen> {
     final unlocked = await SessionLockService.instance.authenticate();
     if (!mounted) return;
     if (unlocked) {
-      Navigator.of(
-        context,
-      ).pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
+      final role = await SessionStore.instance.userRole;
+      if (!mounted) return;
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        role == 'professional'
+            ? AppRoutes.professionalDashboard
+            : AppRoutes.home,
+        (route) => false,
+      );
     } else {
       Navigator.of(
         context,
@@ -64,9 +69,14 @@ class _SplashScreenState extends State<SplashScreen> {
     final unlocked = await SessionLockService.instance.authenticate();
     if (!context.mounted) return;
     if (unlocked) {
-      Navigator.of(
-        context,
-      ).pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
+      final role = await SessionStore.instance.userRole;
+      if (!context.mounted) return;
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        role == 'professional'
+            ? AppRoutes.professionalDashboard
+            : AppRoutes.home,
+        (route) => false,
+      );
     } else {
       Navigator.of(context).pushNamed(AppRoutes.auth);
     }

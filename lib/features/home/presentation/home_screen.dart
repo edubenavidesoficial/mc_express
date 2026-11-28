@@ -3,7 +3,9 @@ import 'package:geocoding/geocoding.dart' as geocoding;
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as gmaps;
 import 'package:mc_express/core/routes/app_routes.dart';
+import 'package:mc_express/core/storage/session_store.dart';
 import 'package:mc_express/core/theme/app_theme.dart';
+import 'package:mc_express/core/widgets/my_qr_sheet.dart';
 import 'package:mc_express/features/booking/data/service_request_draft.dart';
 import 'package:mc_express/features/search/data/professionals_api.dart';
 
@@ -24,13 +26,26 @@ class _HomeScreenState extends State<HomeScreen> {
   gmaps.LatLng _clientLocation = _ambato;
   String _serviceLocation = 'Detectando ubicación…';
   bool _isLocating = true;
+  bool _qrPaymentEnabled = false;
+  bool _isProfessional = false;
 
   @override
   void initState() {
     super.initState();
     _categories = _professionalsApi.categories();
     _professionals = _professionalsApi.list();
+    _loadPreferences();
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadCurrentLocation());
+  }
+
+  Future<void> _loadPreferences() async {
+    final qrEnabled = await SessionStore.instance.qrPaymentEnabled;
+    final role = await SessionStore.instance.userRole;
+    if (!mounted) return;
+    setState(() {
+      _qrPaymentEnabled = qrEnabled;
+      _isProfessional = role == 'professional';
+    });
   }
 
   @override
@@ -236,10 +251,53 @@ class _HomeScreenState extends State<HomeScreen> {
                   left: 18,
                   child: _RoundMapButton(
                     icon: Icons.menu_rounded,
-                    onTap: () =>
-                        Navigator.of(context).pushNamed(AppRoutes.account),
+                    onTap: () async {
+                      await Navigator.of(context).pushNamed(AppRoutes.account);
+                      _loadPreferences();
+                    },
                   ),
                 ),
+                if (_isProfessional)
+                  Positioned(
+                    top: 18,
+                    right: 18,
+                    child: Material(
+                      color: AppTheme.yellow,
+                      borderRadius: BorderRadius.circular(99),
+                      elevation: 8,
+                      child: InkWell(
+                        onTap: () => Navigator.of(
+                          context,
+                        ).pushNamed(AppRoutes.professionalDashboard),
+                        borderRadius: BorderRadius.circular(99),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.work_rounded,
+                                color: Colors.black,
+                                size: 18,
+                              ),
+                              SizedBox(width: 6),
+                              Text(
+                                'Modo profesional',
+                                style: TextStyle(
+                                  color: Colors.black,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 Positioned(
                   top: 115,
                   left: 0,
@@ -256,6 +314,56 @@ class _HomeScreenState extends State<HomeScreen> {
                     icon: Icons.navigation_rounded,
                     onTap: _loadCurrentLocation,
                   ),
+                ),
+                Positioned(
+                  right: 18,
+                  bottom: 322 + bottomInset,
+                  child: _qrPaymentEnabled
+                      ? Material(
+                          color: AppTheme.yellow,
+                          borderRadius: BorderRadius.circular(99),
+                          elevation: 10,
+                          shadowColor: AppTheme.yellow.withValues(alpha: 0.55),
+                          child: InkWell(
+                            onTap: () => showMyPaymentQrSheet(
+                              context,
+                              onPreferenceChanged: _loadPreferences,
+                            ),
+                            borderRadius: BorderRadius.circular(99),
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.qr_code_2_rounded,
+                                    color: Colors.black,
+                                    size: 22,
+                                  ),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'Ver mi código QR',
+                                    style: TextStyle(
+                                      color: Colors.black,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        )
+                      : _RoundMapButton(
+                          icon: Icons.qr_code_2_rounded,
+                          onTap: () => showMyPaymentQrSheet(
+                            context,
+                            onPreferenceChanged: _loadPreferences,
+                          ),
+                        ),
                 ),
               ],
             ),
