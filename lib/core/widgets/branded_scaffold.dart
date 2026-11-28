@@ -32,12 +32,12 @@ class BrandedScaffold extends StatelessWidget {
             Positioned(
               top: 116,
               right: -30,
-              child: _Bolt(size: 168, opacity: 0.9),
+              child: _Bolt(size: 168, opacity: 0.16),
             ),
             Positioned(
               left: -44,
               bottom: 148,
-              child: _Bolt(size: 122, opacity: 0.7),
+              child: _Bolt(size: 122, opacity: 0.12),
             ),
             SafeArea(
               child: Padding(
@@ -64,18 +64,22 @@ class BrandedTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final canPop = Navigator.of(context).canPop();
     return SizedBox(
-      height: 48,
+      height: 44,
       child: Row(
         children: [
-          IconButton(
-            onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.arrow_back_rounded),
-            color: Colors.white,
-            iconSize: 34,
-            padding: EdgeInsets.zero,
-            alignment: Alignment.centerLeft,
-          ),
+          if (canPop)
+            IconButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              icon: const Icon(Icons.arrow_back_rounded),
+              color: Colors.white,
+              iconSize: 30,
+              padding: EdgeInsets.zero,
+              alignment: Alignment.centerLeft,
+            )
+          else
+            const SizedBox(width: 48),
           Expanded(
             child: Text(
               title ?? '',
@@ -188,7 +192,9 @@ class AppButton extends StatelessWidget {
           side: outlined
               ? const BorderSide(color: AppTheme.yellow, width: 2)
               : BorderSide.none,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
         ),
         child: Text(
           label,
@@ -218,8 +224,8 @@ class AppBottomNav extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
         color: const Color(0xFF131311),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
       ),
       child: Row(
         children: [

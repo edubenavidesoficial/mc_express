@@ -72,9 +72,54 @@ class _QuoteRequestScreenState extends State<QuoteRequestScreen> {
               controller: _serviceController,
             ),
             const SizedBox(height: 14),
-            _LargeQuoteField(controller: _descriptionController),
+            _LargeQuoteField(
+              controller: _descriptionController,
+              onChanged: (_) => setState(() {}),
+            ),
             const SizedBox(height: 12),
-            Row(children: [Expanded(child: OutlinedButton.icon(onPressed: _toggleVoice, icon: Icon(_listening ? Icons.stop_rounded : Icons.mic_rounded), label: Text(_listening ? 'DETENER AUDIO' : 'HABLAR'))), const SizedBox(width: 10), Expanded(child: OutlinedButton.icon(onPressed: () async { final picked = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 75); if (picked != null) setState(() => _photo = picked); }, icon: const Icon(Icons.camera_alt_rounded), label: Text(_photo == null ? 'TOMAR FOTO' : 'FOTO LISTA')))]),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _toggleVoice,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.yellow,
+                      side: const BorderSide(color: AppTheme.yellow),
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    icon: Icon(
+                      _listening ? Icons.stop_rounded : Icons.mic_rounded,
+                    ),
+                    label: Text(_listening ? 'DETENER AUDIO' : 'HABLAR'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      final picked = await ImagePicker().pickImage(
+                        source: ImageSource.camera,
+                        imageQuality: 75,
+                      );
+                      if (picked != null) setState(() => _photo = picked);
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.yellow,
+                      side: const BorderSide(color: AppTheme.yellow),
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    icon: const Icon(Icons.camera_alt_rounded),
+                    label: Text(_photo == null ? 'TOMAR FOTO' : 'FOTO LISTA'),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 14),
             _EstimateCard(description: _descriptionController.text),
             const SizedBox(height: 14),
@@ -160,9 +205,13 @@ class _QuoteField extends StatelessWidget {
 }
 
 class _LargeQuoteField extends StatelessWidget {
-  const _LargeQuoteField({required this.controller});
+  const _LargeQuoteField({
+    required this.controller,
+    required this.onChanged,
+  });
 
   final TextEditingController controller;
+  final ValueChanged<String> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -172,11 +221,12 @@ class _LargeQuoteField extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: const Color(0xFF20201D),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
       child: TextField(
         controller: controller,
+        onChanged: onChanged,
         maxLines: 5,
         style: const TextStyle(
           color: Colors.white,

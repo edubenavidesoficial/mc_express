@@ -14,79 +14,88 @@ class BookingSuccessScreen extends StatelessWidget {
     final professional = draft?.professionalName ?? 'El profesional';
     return BrandedScaffold(
       showBack: false,
-      child: Column(
-        children: [
-          const Spacer(),
-          const McWordmark(compact: true),
-          const SizedBox(height: 42),
-          Container(
-            width: 118,
-            height: 118,
-            decoration: BoxDecoration(
-              color: AppTheme.yellow,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: AppTheme.yellow.withValues(alpha: 0.35),
-                  blurRadius: 34,
-                  offset: const Offset(0, 10),
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SizedBox(height: 16),
+                const McWordmark(compact: true),
+                const SizedBox(height: 32),
+                Container(
+                  width: 112,
+                  height: 112,
+                  decoration: BoxDecoration(
+                    color: AppTheme.yellow,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.yellow.withValues(alpha: 0.35),
+                        blurRadius: 34,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.check_rounded,
+                    color: AppTheme.black,
+                    size: 76,
+                  ),
                 ),
+                const SizedBox(height: 28),
+                const Text(
+                  'Solicitud enviada',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 36,
+                    fontWeight: FontWeight.w900,
+                    height: 1.05,
+                    letterSpacing: 0,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Tu solicitud de ${draft?.categoryName ?? 'servicio'} fue registrada correctamente.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: AppTheme.mutedText,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    height: 1.35,
+                    letterSpacing: 0,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                _NotificationCard(professional: professional),
+                const SizedBox(height: 14),
+                _StatusPanel(requestId: draft?.requestId),
+                const SizedBox(height: 28),
+                AppButton(
+                  label: 'VER SEGUIMIENTO',
+                  onPressed: () {
+                    Navigator.of(
+                      context,
+                    ).pushReplacementNamed(AppRoutes.tracking, arguments: draft);
+                  },
+                ),
+                const SizedBox(height: 12),
+                AppButton(
+                  label: 'VOLVER AL INICIO',
+                  outlined: true,
+                  onPressed: () {
+                    Navigator.of(
+                      context,
+                    ).pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
+                  },
+                ),
+                const SizedBox(height: 12),
               ],
             ),
-            child: const Icon(
-              Icons.check_rounded,
-              color: AppTheme.black,
-              size: 82,
-            ),
           ),
-          const SizedBox(height: 34),
-          const Text(
-            'Solicitud enviada',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 38,
-              fontWeight: FontWeight.w900,
-              height: 1,
-              letterSpacing: 0,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Tu solicitud de ${draft?.categoryName ?? 'servicio'} fue registrada correctamente.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: AppTheme.mutedText,
-              fontSize: 17,
-              fontWeight: FontWeight.w600,
-              height: 1.35,
-              letterSpacing: 0,
-            ),
-          ),
-          const SizedBox(height: 26),
-          _NotificationCard(professional: professional),
-          const SizedBox(height: 18),
-          _StatusPanel(requestId: draft?.requestId),
-          const Spacer(),
-          AppButton(
-            label: 'VER SEGUIMIENTO',
-            onPressed: () {
-              Navigator.of(
-                context,
-              ).pushReplacementNamed(AppRoutes.tracking, arguments: draft);
-            },
-          ),
-          const SizedBox(height: 14),
-          AppButton(
-            label: 'VOLVER AL INICIO',
-            outlined: true,
-            onPressed: () {
-              Navigator.of(
-                context,
-              ).pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
-            },
-          ),
-        ],
+        ),
       ),
     );
   }

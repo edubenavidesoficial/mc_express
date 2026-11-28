@@ -101,8 +101,7 @@ class _BalancePaymentScreenState extends State<BalancePaymentScreen> {
             const SizedBox(height: 18),
             AppButton(
               label: 'VOLVER',
-              backgroundColor: Colors.white,
-              foregroundColor: AppTheme.yellow,
+              outlined: true,
               onPressed: () => Navigator.of(context).pop(),
             ),
           ],
@@ -147,39 +146,46 @@ class _ServiceDetail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Row(
-          children: [
-            Icon(Icons.speed_rounded, color: AppTheme.yellow, size: 26),
-            SizedBox(width: 8),
-            Text(
-              'Detalle del servicio',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 25,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0,
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xFF171716),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.yellow.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.speed_rounded, color: AppTheme.yellow, size: 26),
+              SizedBox(width: 8),
+              Text(
+                'Detalle del servicio',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0,
+                ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 22),
-        _DetailLine(
-          label: 'Monto total:',
-          value: '\$${amount.toStringAsFixed(2)}',
-        ),
-        const SizedBox(height: 16),
-        const _DetailLine(label: 'Método:', value: 'Saldo'),
-        const SizedBox(height: 16),
-        _DetailLine(
-          label: 'Total a descontar:',
-          value: '\$${amount.toStringAsFixed(2)}',
-        ),
-        const SizedBox(height: 22),
-        const Divider(color: Color(0xFF494949)),
-      ],
+            ],
+          ),
+          const SizedBox(height: 18),
+          _DetailLine(
+            label: 'Monto total:',
+            value: '\$${amount.toStringAsFixed(2)}',
+          ),
+          const SizedBox(height: 12),
+          const _DetailLine(label: 'Método:', value: 'Saldo'),
+          const SizedBox(height: 12),
+          _DetailLine(
+            label: 'Total a descontar:',
+            value: '\$${amount.toStringAsFixed(2)}',
+          ),
+        ],
+      ),
     );
   }
 }
