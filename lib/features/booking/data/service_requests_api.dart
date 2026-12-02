@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:mc_express/core/network/api_client.dart';
 import 'package:mc_express/core/storage/session_store.dart';
 import 'package:mc_express/features/booking/data/service_request_draft.dart';
@@ -15,6 +18,26 @@ class ServiceRequestsApi {
       throw Exception('Inicia sesion para solicitar un servicio');
     }
     final location = await _resolveLocation(draft);
+    String? photoData;
+    if (draft.photoPath != null && draft.photoPath!.isNotEmpty) {
+      final file = File(draft.photoPath!);
+      if (await file.exists()) {
+        final bytes = await file.readAsBytes();
+        if (bytes.length <= 5 * 1024 * 1024) {
+          photoData = base64Encode(bytes);
+        }
+      }
+    }
+    String? videoData;
+    if (draft.videoPath != null && draft.videoPath!.isNotEmpty) {
+      final file = File(draft.videoPath!);
+      if (await file.exists()) {
+        final bytes = await file.readAsBytes();
+        if (bytes.length <= 15 * 1024 * 1024) {
+          videoData = base64Encode(bytes);
+        }
+      }
+    }
     final data =
         await _client.post('/services/requests', {
               'client_id': userId,
@@ -27,6 +50,8 @@ class ServiceRequestsApi {
               'latitude': location.latitude,
               'longitude': location.longitude,
               'estimated_price': draft.estimatedPrice,
+              'photo_data': ?photoData,
+              'video_data': ?videoData,
             })
             as Map<String, dynamic>;
     return data['id'] as int;

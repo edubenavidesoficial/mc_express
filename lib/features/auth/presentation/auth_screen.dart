@@ -126,10 +126,16 @@ class _AuthScreenState extends State<AuthScreen> {
       if (!mounted) return;
       final currentRole = await SessionStore.instance.userRole;
       if (!mounted) return;
-      if ((_targetRole == 'professional' && _isRegister) ||
-          currentRole == 'professional') {
+      final openWorkerMode =
+          _targetRole == 'professional' &&
+          (_isRegister || currentRole == 'professional');
+      await SessionStore.instance.setActiveMode(
+        openWorkerMode ? 'professional' : 'client',
+      );
+      if (!mounted) return;
+      if (openWorkerMode) {
         Navigator.of(context).pushNamedAndRemoveUntil(
-          AppRoutes.professionalDashboard,
+          AppRoutes.professionalRadar,
           (route) => false,
         );
         return;

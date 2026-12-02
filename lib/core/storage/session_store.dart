@@ -11,6 +11,7 @@ class SessionStore {
   static const _userPhoneKey = 'user_phone';
   static const _userEmailKey = 'user_email';
   static const _userRoleKey = 'user_role';
+  static const _activeModeKey = 'active_mode';
   static const _profilePhotoKey = 'profile_photo_path';
   static const _walletQrSavedKey = 'wallet_qr_saved';
   static const _qrPaymentEnabledKey = 'qr_payment_enabled';
@@ -47,6 +48,19 @@ class SessionStore {
   Future<String?> get userRole async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_userRoleKey);
+  }
+
+  Future<String> get activeMode async {
+    final prefs = await SharedPreferences.getInstance();
+    final role = prefs.getString(_userRoleKey);
+    if (role != 'professional') return 'client';
+    return prefs.getString(_activeModeKey) ?? 'professional';
+  }
+
+  Future<void> setActiveMode(String mode) async {
+    final prefs = await SharedPreferences.getInstance();
+    final normalized = mode == 'professional' ? 'professional' : 'client';
+    await prefs.setString(_activeModeKey, normalized);
   }
 
   Future<String?> get profilePhotoPath async {
@@ -131,7 +145,11 @@ class SessionStore {
     } else {
       await prefs.setString(_userEmailKey, userEmail);
     }
-    await prefs.setString(_userRoleKey, userRole ?? 'client');
+    final resolvedRole = userRole ?? 'client';
+    await prefs.setString(_userRoleKey, resolvedRole);
+    if (!prefs.containsKey(_activeModeKey) || resolvedRole != 'professional') {
+      await prefs.setString(_activeModeKey, 'client');
+    }
   }
 
   Future<void> clear() async {
@@ -142,5 +160,6 @@ class SessionStore {
     await prefs.remove(_userPhoneKey);
     await prefs.remove(_userEmailKey);
     await prefs.remove(_userRoleKey);
+    await prefs.remove(_activeModeKey);
   }
 }

@@ -57,102 +57,23 @@ class _HomeScreenState extends State<HomeScreen> {
   void _search([String? value]) {
     final query = (value ?? _searchController.text).trim();
     Navigator.of(context).pushNamed(
-      AppRoutes.professionals,
-      arguments: query.isEmpty ? null : query,
+      AppRoutes.quoteRequest,
+      arguments: query.isEmpty
+          ? null
+          : ServiceRequestDraft(
+              categoryId: 0,
+              categoryName: query,
+              description: query,
+            ),
     );
   }
 
   void _selectCategory(CategoryDto category) {
-    if (category.id == 0) {
-      _search(category.name);
-      return;
-    }
     final draft = ServiceRequestDraft(
       categoryId: category.id,
       categoryName: category.name,
     );
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: const Color(0xFF181816),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 42,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.white38,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              category.name,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 24,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Elige cómo quieres solicitar este servicio.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppTheme.mutedText, fontSize: 14),
-            ),
-            const SizedBox(height: 22),
-            FilledButton.icon(
-              onPressed: () {
-                Navigator.of(sheetContext).pop();
-                Navigator.of(
-                  context,
-                ).pushNamed(AppRoutes.bookingSummary, arguments: draft);
-              },
-              icon: const Icon(Icons.campaign_rounded),
-              label: const Text('CREAR SOLICITUD'),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.yellow,
-                foregroundColor: Colors.black,
-                minimumSize: const Size.fromHeight(50),
-                textStyle: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: () {
-                Navigator.of(sheetContext).pop();
-                Navigator.of(
-                  context,
-                ).pushNamed(AppRoutes.professionals, arguments: draft);
-              },
-              icon: const Icon(Icons.people_alt_rounded),
-              label: const Text('VER PROFESIONALES CERCA DE MÍ'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppTheme.yellow,
-                side: const BorderSide(color: AppTheme.yellow),
-                minimumSize: const Size.fromHeight(50),
-                textStyle: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    Navigator.of(context).pushNamed(AppRoutes.quoteRequest, arguments: draft);
   }
 
   Future<void> _loadCurrentLocation() async {
@@ -266,9 +187,16 @@ class _HomeScreenState extends State<HomeScreen> {
                       borderRadius: BorderRadius.circular(99),
                       elevation: 8,
                       child: InkWell(
-                        onTap: () => Navigator.of(
-                          context,
-                        ).pushNamed(AppRoutes.professionalDashboard),
+                        onTap: () async {
+                          await SessionStore.instance.setActiveMode(
+                            'professional',
+                          );
+                          if (!context.mounted) return;
+                          Navigator.of(context).pushNamedAndRemoveUntil(
+                            AppRoutes.professionalRadar,
+                            (route) => false,
+                          );
+                        },
                         borderRadius: BorderRadius.circular(99),
                         child: const Padding(
                           padding: EdgeInsets.symmetric(
@@ -405,8 +333,8 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 14),
           const Text('¡Hola! Puedo ayudarte a encontrar profesionales, crear una solicitud y revisar tus servicios más rápido.', style: TextStyle(color: AppTheme.mutedText, fontSize: 15, height: 1.35)),
           const SizedBox(height: 18),
-          _AssistantAction(icon: Icons.search_rounded, label: 'Buscar un profesional', onTap: () { Navigator.pop(context); Navigator.pushNamed(context, AppRoutes.professionals); }),
-          _AssistantAction(icon: Icons.campaign_rounded, label: 'Mandar una solicitud', onTap: () { Navigator.pop(context); Navigator.pushNamed(context, AppRoutes.quoteRequest); }),
+          _AssistantAction(icon: Icons.campaign_rounded, label: 'Crear una solicitud ahora', onTap: () { Navigator.pop(context); Navigator.pushNamed(context, AppRoutes.quoteRequest); }),
+          _AssistantAction(icon: Icons.history_rounded, label: 'Ver mi historial', onTap: () { Navigator.pop(context); Navigator.pushNamed(context, AppRoutes.history); }),
           _AssistantAction(icon: Icons.help_outline_rounded, label: '¿Qué opciones tengo?', onTap: () => showDialog(context: context, builder: (_) => const AlertDialog(title: Text('Puedo ayudarte'), content: Text('Busca por oficio, revisa perfiles, solicita cotizaciones, conversa con tu profesional y consulta el estado de tus servicios.')))),
         ]),
       ),

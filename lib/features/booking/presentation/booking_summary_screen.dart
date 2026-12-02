@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:mc_express/core/routes/app_routes.dart';
 import 'package:mc_express/core/storage/session_store.dart';
@@ -98,6 +100,58 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
                   draft?.description ??
                   'Solicitud de ${draft?.categoryName ?? 'servicio'} creada desde la app.',
             ),
+            if (draft?.photoPath != null || draft?.videoPath != null) ...[
+              const SizedBox(height: 14),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF181816),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: AppTheme.yellow.withValues(alpha: 0.4),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (draft?.photoPath != null) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.file(
+                          File(draft!.photoPath!),
+                          width: double.infinity,
+                          height: 150,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                      if (draft.videoPath != null) const SizedBox(height: 10),
+                    ],
+                    if (draft?.videoPath != null)
+                      const Row(
+                        children: [
+                          Icon(
+                            Icons.videocam_rounded,
+                            color: AppTheme.yellow,
+                            size: 22,
+                          ),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Video adjunto · Se elimina de S3 automáticamente en 24h',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ],
             if (_error != null) ...[
               const SizedBox(height: 14),
               Text(
